@@ -258,8 +258,11 @@ test('ui: hierarchy manual is one comprehensive faction/rank table', async () =>
   const shortcutCells = [...controls.querySelectorAll('tbody tr')].map((row) =>
     row.children[1].textContent.replace(/\s+/g, ' ').trim()
   );
-  assert(shortcutCells.includes('T or B → 2'), `ammo shortcut should read T or B → 2; got ${shortcutCells.join(' | ')}`);
-  assert(shortcutCells.includes('Q or B → 1'), 'armor shortcut should read Q or B → 1');
+  assert(shortcutCells.includes('T or B → 3'), `ammo shortcut should read T or B → 3; got ${shortcutCells.join(' | ')}`);
+  assert(shortcutCells.includes('Q or B → 5'), 'armor shortcut should read Q or B → 5');
+  assert(shortcutCells.includes('B → 1'), 'Glock shortcut should read B → 1');
+  assert(shortcutCells.includes('B → 2'), 'MP9 shortcut should read B → 2');
+  assert(shortcutCells.includes('Y or B → 4'), 'molotov shortcut should read Y or B → 4');
   assert(!panel.querySelector('.manual-shortcuts'), 'no duplicate shortcut strip above the table');
 
   const css = await (await fetch('../styles.css', { cache: 'no-store' })).text();
@@ -468,6 +471,21 @@ test('ui: crew totals, collapsible leaderboard and expandable radar', async () =
   for (const id of ['mgmt-safehouse-count', 'mgmt-safehouse-status', 'btn-build-safehouse']) {
     assert(doc.getElementById(id), `${id} missing`);
   }
+  const buildButton = doc.getElementById('btn-build-safehouse');
+  assertEqual(
+    buildButton.querySelector('.mgmt-key')?.textContent.trim(),
+    'C',
+    'Safehouse build button should show the C shortcut key'
+  );
+  assertEqual(
+    doc.getElementById('btn-build-safehouse-text')?.textContent.trim(),
+    'Build',
+    'Safehouse build button should read Build'
+  );
+  assert(
+    !buildButton.textContent.includes('Build Safehouse'),
+    'the Safehouse chip already provides the noun; the button should just say Build'
+  );
   assert(totals.textContent.includes('Gross'), 'gross income label missing');
   assert(totals.textContent.includes('Net'), 'net income label missing');
   assert(totals.textContent.includes('Crew corruption'), 'crew corruption row missing');
@@ -503,6 +521,7 @@ test('ui: critical HUD values are tabular and bars are transform-driven', async 
 
 test('ui: action bar uses the position indicator, compact icons, larger keys and no Free text', async () => {
   const html = await fetchIndexHtml();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
   assert(html.includes('id="weapon-icon-knife"'), 'weapon button needs a knife icon');
   assert(html.includes('id="weapon-icon-pistol"'), 'weapon button needs a Glock icon');
   assert(html.includes('id="weapon-icon-mp9"'), 'weapon button needs the MP9 icon');
@@ -514,6 +533,25 @@ test('ui: action bar uses the position indicator, compact icons, larger keys and
   assert(html.includes('id="btn-buy-ammo"'), 'buy menu needs a 9mm ammo item');
   assert(html.includes('id="mags-weapon"'), 'weapon button must show spare magazines');
   assert(!html.includes('>Free</span>'), 'Free action-bar labels should be removed');
+
+  const buyOrder = [...doc.querySelectorAll('#buy-menu .buy-item')].map((el) => el.id);
+  assertDeepEqual(
+    buyOrder,
+    ['btn-buy-glock', 'btn-buy-mp9', 'btn-buy-ammo', 'btn-buy-molotov', 'btn-buy-armor'],
+    'buy menu order should be Glock, MP9, ammo, Molotov, armor'
+  );
+  const buyKeys = [...doc.querySelectorAll('#buy-menu .buy-item .buy-key')].map((el) =>
+    el.textContent.trim()
+  );
+  assertDeepEqual(buyKeys, ['1', '2', '3', '4', '5'], 'buy hotkeys should match the menu order');
+  const buyShortcuts = [...doc.querySelectorAll('#buy-menu .buy-shortcut')].map((el) =>
+    `${el.closest('.buy-item')?.id}:${el.textContent.trim()}`
+  );
+  assertDeepEqual(
+    buyShortcuts,
+    ['btn-buy-ammo:T', 'btn-buy-molotov:Y', 'btn-buy-armor:Q'],
+    'buy items should show their direct quick-buy key where one exists'
+  );
 
   const cssResponse = await fetch('../styles.css', { cache: 'no-store' });
   assert(cssResponse.ok, `styles.css fetch failed: ${cssResponse.status}`);

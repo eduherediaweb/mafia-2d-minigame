@@ -601,7 +601,14 @@ export function performBossPistolShot(shooter, isPlayerShooter, targetX, targetY
 
   const accuracy = getWeaponAccuracyInfo(bestProjDist, weapon);
   const environmentPenalty = getEnvironmentAccuracyPenalty(state.gameHour, state.weather?.raining);
-  const effectiveFailChance = getEffectiveFailChance(accuracy.failChance, environmentPenalty);
+  const fireMissMultiplier = (shooter.burnTimer || 0) > 0 ? MOLOTOV.fireMissMultiplier : 1;
+  const effectiveFailChance = Math.min(
+    1,
+    Math.max(
+      0,
+      getEffectiveFailChance(accuracy.failChance, environmentPenalty) * fireMissMultiplier
+    )
+  );
 
   let shotMissed = false;
   if (bestTarget) {
@@ -857,15 +864,15 @@ export function buyBossGlock() {
     return;
   }
   if (executeBuyGlockForFaction(Faction.PLAYER)) {
-    emit('ui:toast', { message: 'Glock 19 equipped with one loaded magazine! Buy 9mm reserve ammo (B → 2).' });
+    emit('ui:toast', { message: 'Glock 19 equipped with one loaded magazine! Buy 9mm reserve ammo (B → 3).' });
   }
 }
 
-/** One-time boss-only MP9 purchase. Requires the Glock 19 first; one loaded magazine. */
+/** One-time boss-only MP9 purchase; one loaded magazine. The Glock is not required. */
 export function executeBuyMp9ForFaction(faction) {
   if (!state.factionAlive[faction]) return false;
   const boss = getBossForFaction(faction);
-  if (!boss || !boss.pistolOwned || boss.mp9Owned) return false;
+  if (!boss || boss.mp9Owned) return false;
   if (!isOnShopTurf(boss)) return false;
   const cost = getBossShopCost(boss, COST_BOSS_MP9);
   if (state.treasuries[faction] < cost) return false;
@@ -889,10 +896,6 @@ export function buyBossMp9() {
     emit('ui:toast', { message: 'Buy equipment at your own Safehouse, Armory or Precinct!' });
     return;
   }
-  if (!state.player.pistolOwned) {
-    emit('ui:toast', { message: 'Buy the Glock 19 first (B → 3).' });
-    return;
-  }
   if (state.player.mp9Owned) {
     emit('ui:toast', { message: 'MP9 is already owned. Press E to switch weapons.' });
     return;
@@ -908,6 +911,14 @@ export function buyBossMp9() {
   }
 }
 
+/** Bottle purchases already made in the current economy tick. */
+export function molotovPurchasesThisTick(unit) {
+  if (!unit) return 0;
+  const tick = Math.max(0, Math.floor(Number(state.matchStats?.ticksElapsed) || 0));
+  if (Number(unit.molotovRestockTick) !== tick) return 0;
+  return Math.max(0, Math.floor(Number(unit.molotovBuysThisTick) || 0));
+}
+
 /** Buy one molotov bottle. The first bottle permanently adds the weapon slot. */
 export function executeBuyMolotovForFaction(faction) {
   if (!state.factionAlive[faction]) return false;
@@ -915,12 +926,17 @@ export function executeBuyMolotovForFaction(faction) {
   if (!boss || !isOnShopTurf(boss)) return false;
   const bottles = Math.max(0, Math.floor(boss.bottles || 0));
   if (bottles >= MOLOTOV.maxBottles) return false;
+  const purchased = molotovPurchasesThisTick(boss);
+  if (purchased >= MOLOTOV.purchasesPerTick) return false;
   const cost = getBossShopCost(boss, MOLOTOV.cost);
   if (state.treasuries[faction] < cost) return false;
 
+  const tick = Math.max(0, Math.floor(Number(state.matchStats?.ticksElapsed) || 0));
   state.treasuries[faction] -= cost;
   boss.molotovOwned = true;
   boss.bottles = bottles + 1;
+  boss.molotovRestockTick = tick;
+  boss.molotovBuysThisTick = purchased + 1;
   emitPurchase(boss, 'molotov', cost);
   return true;
 }
@@ -937,6 +953,12 @@ export function buyBossMolotov() {
   }
   if ((state.player.bottles || 0) >= MOLOTOV.maxBottles) {
     emit('ui:toast', { message: `Bottle cap reached (${MOLOTOV.maxBottles}).` });
+    return;
+  }
+  if (molotovPurchasesThisTick(state.player) >= MOLOTOV.purchasesPerTick) {
+    emit('ui:toast', {
+      message: `Molotov restock used (${MOLOTOV.purchasesPerTick}/${MOLOTOV.purchasesPerTick}) — wait for the next tick.`,
+    });
     return;
   }
   const cost = getBossShopCost(state.player, MOLOTOV.cost);
@@ -992,7 +1014,7 @@ export function buyBossAmmo() {
     return;
   }
   if (!getRearmWeaponKey(state.player)) {
-    emit('ui:toast', { message: 'Buy the Glock 19 first (B → 3).' });
+    emit('ui:toast', { message: 'Buy a gun first (B → 1 or 2).' });
     return;
   }
   const ammoCost = getBossShopCost(state.player, COST_BOSS_AMMO);

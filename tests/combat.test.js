@@ -321,6 +321,26 @@ test('combat: day/night and rain add flat accuracy penalties and clamp at zero',
   assertEqual(getEffectiveFailChance(0.9, 0.2), 1, 'never below 0% hit chance');
 });
 
+test('combat: fire and lingering burn multiply ranged miss chance', () => {
+  const makeTarget = () => makeNpc({ x: 200, y: 0, hp: 500, maxHp: 500, facing: Math.PI });
+  withCombatState(
+    { gameHour: 12, weather: { raining: false }, player: makePlayer({ burnTimer: 0 }), npcs: [makeTarget()] },
+    ({ events }) => {
+      withFixedRandom(0.25, () => performBossPistolShot(state.player, true, 200, 0));
+      assertEqual(eventsOf(events, 'shot:fired')[0].payload.missed, false);
+      assert(state.npcs[0].hp < 500, 'no fire means the base 20% miss band');
+    }
+  );
+  withCombatState(
+    { gameHour: 12, weather: { raining: false }, player: makePlayer({ burnTimer: 1 }), npcs: [makeTarget()] },
+    ({ events }) => {
+      withFixedRandom(0.25, () => performBossPistolShot(state.player, true, 200, 0));
+      assertEqual(eventsOf(events, 'shot:fired')[0].payload.missed, true);
+      assertEqual(state.npcs[0].hp, 500, 'burning raises the 20% miss band to 30%');
+    }
+  );
+});
+
 test('combat: environment penalties are applied to real pistol shots', () => {
   const makeTarget = () => makeNpc({ x: 200, y: 0, hp: 500, maxHp: 500, facing: Math.PI });
 
@@ -1270,28 +1290,29 @@ test('combat: the ammo shop rearms the best owned gun with the knife out', () =>
   });
 });
 
-test('combat: Glock then MP9 are one-time boss-only purchases', () => {
+test('combat: MP9 can be bought without the Glock, then the Glock still buys once', () => {
   withCombatState(
     {
-      player: makePlayer({ weapon: 'none', pistolOwned: false, ammo: 0 }),
+      player: makePlayer({ weapon: 'none', pistolOwned: false, mp9Owned: false, ammo: 0 }),
       treasuries: { [Faction.PLAYER]: 6000 },
     },
     () => {
-      assertEqual(executeBuyMp9ForFaction(Faction.PLAYER), false, 'MP9 requires the Glock first');
+      assertEqual(executeBuyMp9ForFaction(Faction.PLAYER), true, 'MP9 no longer requires the Glock');
+      assertEqual(state.player.mp9Owned, true);
+      assertEqual(state.player.pistolOwned, false);
+      assertEqual(state.player.weapon, 'mp9');
+      assertEqual(state.player.ammo, MP9.magazine, 'MP9 is sold with one loaded magazine');
+      assertEqual(state.player.spareMags, 0);
+      assertEqual(state.treasuries[Faction.PLAYER], 2000);
+      assertEqual(executeBuyMp9ForFaction(Faction.PLAYER), false, 'cannot buy twice');
+
       assertEqual(executeBuyGlockForFaction(Faction.PLAYER), true);
       assertEqual(state.player.pistolOwned, true);
       assertEqual(state.player.weapon, 'pistol');
       assertEqual(state.player.ammo, PISTOL.magazine, 'Glock is sold with one loaded magazine');
       assertEqual(state.player.spareMags, 0);
-      assertEqual(state.treasuries[Faction.PLAYER], 5000);
-      assertEqual(executeBuyGlockForFaction(Faction.PLAYER), false, 'cannot buy twice');
-
-      assertEqual(executeBuyMp9ForFaction(Faction.PLAYER), true);
-      assertEqual(state.player.weapon, 'mp9');
-      assertEqual(state.player.ammo, MP9.magazine, 'MP9 is sold with one loaded magazine');
-      assertEqual(state.player.spareMags, 0);
       assertEqual(state.treasuries[Faction.PLAYER], 1000);
-      assertEqual(executeBuyMp9ForFaction(Faction.PLAYER), false, 'cannot buy twice');
+      assertEqual(executeBuyGlockForFaction(Faction.PLAYER), false, 'cannot buy twice');
     }
   );
 

@@ -19,6 +19,7 @@ import {
   setWorldSeedDisplay,
   toggleHudInfo,
   setSetupTab,
+  setupTabForRestart,
   setSetupUnitCap,
   applyMatchPreset,
   updateMatchImpactSummary,
@@ -406,6 +407,13 @@ test('menus: seed display shows the current seed and hides when absent', () => {
   setWorldSeedDisplay(null);
   assert(hud.classList.contains('hidden'));
   assertEqual(last.textContent, 'Last: —');
+});
+
+test('menus: in-game restarts reopen the prior play context', () => {
+  assertEqual(setupTabForRestart('HOST'), 'host');
+  assertEqual(setupTabForRestart('JOIN'), 'join');
+  assertEqual(setupTabForRestart('SINGLE'), 'single');
+  assertEqual(setupTabForRestart(undefined), 'single');
 });
 
 test('menus: setup tabs toggle panels, CTA and the Play shortcut target', () => {

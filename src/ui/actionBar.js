@@ -17,7 +17,7 @@ import {
 import { SPRINT_COOLDOWN_DURATION } from '../config/constants.js';
 import { GLOBAL_STANCE, GLOBAL_STANCE_LABELS, LOCAL_ORDER, LOCAL_ORDER_LABELS } from '../config/tactics.js';
 import { state, getLocalBoss, getLocalFaction, getHudFaction, isLocalBossAlive } from '../core/state.js';
-import { isOnShopTurf, isOnOwnedArmory } from '../sim/combat.js';
+import { isOnShopTurf, isOnOwnedArmory, molotovPurchasesThisTick } from '../sim/combat.js';
 
 const els = {
   weapon: document.getElementById('btn-weapon'),
@@ -307,36 +307,39 @@ export function updateActionBar() {
     ? 'disabled'
     : mp9Owned
       ? 'full'
-      : !pistolOwned
-        ? 'disabled'
-        : cash >= mp9Cost
-          ? 'affordable'
-          : 'unaffordable';
-  setDisabled(els.mp9, !alive || shopLocked || !pistolOwned || mp9Owned || cash < mp9Cost);
+      : cash >= mp9Cost
+        ? 'affordable'
+        : 'unaffordable';
+  setDisabled(els.mp9, !alive || shopLocked || mp9Owned || cash < mp9Cost);
   setState(els.mp9, mp9State);
   setStatus(
     els.mp9Status,
     mp9Owned
       ? 'OWNED'
-      : !pistolOwned
-        ? 'LOCKED'
-        : shopLocked
-          ? 'NO SHOP'
-          : freeArmory
-            ? 'FREE'
-            : `$${COST_BOSS_MP9.toLocaleString()}`
+      : shopLocked
+        ? 'NO SHOP'
+        : freeArmory
+          ? 'FREE'
+          : `$${COST_BOSS_MP9.toLocaleString()}`
   );
 
   const molotovCost = freeArmory ? 0 : MOLOTOV.cost;
   const bottlesFull = bottles >= MOLOTOV.maxBottles;
+  const molotovPurchases = molotovPurchasesThisTick(boss);
+  const molotovRestockUsed = molotovPurchases >= MOLOTOV.purchasesPerTick;
   const molotovState = !alive || shopLocked
     ? 'disabled'
     : bottlesFull
       ? 'full'
-      : cash >= molotovCost
-        ? 'affordable'
-        : 'unaffordable';
-  setDisabled(els.molotov, !alive || shopLocked || bottlesFull || cash < molotovCost);
+      : molotovRestockUsed
+        ? 'restock'
+        : cash >= molotovCost
+          ? 'affordable'
+          : 'unaffordable';
+  setDisabled(
+    els.molotov,
+    !alive || shopLocked || bottlesFull || molotovRestockUsed || cash < molotovCost
+  );
   setState(els.molotov, molotovState);
   setStatus(
     els.molotovStatus,
@@ -344,14 +347,17 @@ export function updateActionBar() {
       ? 'FULL'
       : shopLocked
         ? 'NO SHOP'
-        : freeArmory
-          ? 'FREE'
-          : `$${MOLOTOV.cost}`
+        : molotovRestockUsed
+          ? 'NEXT TICK'
+          : freeArmory
+            ? 'FREE'
+            : `$${MOLOTOV.cost}`
   );
   if (els.molotov) {
-    els.molotov.dataset.tip = molotovOwned
-      ? `Molotov refill — +1 bottle (${bottles}/${MOLOTOV.maxBottles}), $${MOLOTOV.cost}, free at an Armory [B → 5]`
-      : `Molotov — boss-only fire bomb, +1 bottle (${bottles}/${MOLOTOV.maxBottles}), $${MOLOTOV.cost}, free at an Armory [B → 5]`;
+    const tickInfo = `${molotovPurchases}/${MOLOTOV.purchasesPerTick} this tick`;
+    els.molotov.dataset.tip = molotovRestockUsed
+      ? `Molotov restock used (${tickInfo}) — wait for the next economy tick.`
+      : `${molotovOwned ? 'Molotov refill' : 'Molotov'} — +1 bottle (${bottles}/${MOLOTOV.maxBottles}), $${MOLOTOV.cost}, free at an Armory, ${tickInfo} [Y or B → 4]`;
   }
 
   const sprintActive = Boolean(boss && boss.isSprinting);

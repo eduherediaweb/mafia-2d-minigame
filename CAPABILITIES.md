@@ -1,6 +1,6 @@
 # Capabilities
 
-Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.19.0`). Every row has a
+Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.0`). Every row has a
 stable ID (`CAP-01` …) so other documents can reference a capability without restating it.
 IDs are stable labels, not a sequence: rows are grouped by area.
 
@@ -14,7 +14,7 @@ commit as the capability; do not list unshipped ideas here.
 | ID | Capability | What it covers | Where |
 |---|---|---|---|
 | CAP-01 | Seeded city generation | Procedural 5×5–25×25 city: 21×21 blocks with promenades, parking lanes, synchronized semaphores, layout-v2 buildings, textured surfaces, a themed city limit, and a seeded layout shared by all peers. | `ARCHITECTURE.md` (World); `src/world/`; `BALANCE.md` (Match & world defaults) |
-| CAP-02 | Match setup and presets | Grid size, economy tick, income tier and faction count, plus an AI-only spectator start; setup sliders show the full-map crew ceilings. | `BALANCE.md` (Match & world defaults, Setup presets); `src/ui/menus.js` |
+| CAP-02 | Match setup and presets | Grid size, economy tick, income tier and faction count, plus an AI-only spectator start; setup sliders show the full-map crew ceilings. In-game restarts reopen Single Player or the prior multiplayer seat (host/join) instead of the Field Manual. | `BALANCE.md` (Match & world defaults, Setup presets); `src/ui/menus.js` |
 | CAP-03 | Learn by Playing tutorial | A controlled 5×5 sandbox that teaches movement, sprinting, aiming, melee, right-click pathing, the shop, radar, armor, the Glock, ammo, shooting, reloading, weapon cycling, capture, Safehouses, recruitment, orders and a final kill with step validation. | `ARCHITECTURE.md` (UI); `PLAN.md` (`0.16.0`); `src/ui/menus.js` |
 | CAP-04 | Syndicates and identity | Eight organizations with four-rank hierarchies and per-syndicate titles, population-grounded skin palettes, six seat color palettes, faction-specific silhouettes, and a non-playable Police faction. | `BALANCE.md` (Unit ranks); `src/config/organizations.js` |
 | CAP-05 | Territory and victory | Block-by-block capture; boss death eliminates a syndicate; victory/defeat with city-free and police-victory endings. | `ARCHITECTURE.md` (Territory); `src/sim/territory.js` |
@@ -25,7 +25,7 @@ commit as the capability; do not list unshipped ideas here.
 | ID | Capability | What it covers | Where |
 |---|---|---|---|
 | CAP-06 | Hourly economy | Center-weighted neighborhood income; operating costs, turf administration, crew corruption and the legal/admin take are paid in order; treasury, negative cash and auto-recruitment. | `BALANCE.md` (Economy); `src/sim/economy.js` |
-| CAP-07 | Safehouses and recruitment | Safehouses are buildable turf properties and the only recruitment spawn: cost/upkeep/build time, ownership cap, contest and capture rules, round-robin spawning. | `BALANCE.md` (Safehouses); `src/sim/units.js` |
+| CAP-07 | Safehouses and recruitment | Safehouses are buildable turf properties and the only recruitment spawn: cost/upkeep/build time, ownership cap, contest and capture rules, round-robin spawning. Crew Management shows the C shortcut and ready/blocked/building/built status colours. | `BALANCE.md` (Safehouses); `src/sim/units.js` |
 | CAP-08 | Crew support and caps | Crew support comes from owned turf and active Safehouses; the rank split and the configured full-map denominator drive caps and corruption. | `BALANCE.md` (Rank caps); `ARCHITECTURE.md` (Units and recruitment) |
 | CAP-14 | Orders and command layer | Per-faction global Defend/Expand and local Guard/Attack orders, Orders UI, command dispatch and snapshot sync. | `TACTICS.md` (Command layer); `src/sim/tactics.js`; `src/ui/commandBridge.js` |
 
@@ -35,8 +35,8 @@ commit as the capability; do not list unshipped ideas here.
 |---|---|---|---|
 | CAP-09 | Movement and camera | WASD/arrows, A* waypoint movement, friendly pushing and separation, boss sprint, weighted camera look-ahead. | `BALANCE.md` (Movement & facing, Camera look-ahead, Push & separation); `src/sim/movement.js` |
 | CAP-10 | Knife and firearms | Knife arc/cleave, Glock 19 and MP9, distance accuracy with night/rain penalties, magazines/reloads/reserves, body-sized hitboxes, friendly fire, critical hits. | `BALANCE.md` (Combat); `src/sim/combat.js` |
-| CAP-11 | Molotov and fire | Boss-only thrown fire: bottle economy and cap, lobbed arc, persistent puddle, armor-ignoring burn, rain reduction, overlap cap, AI throws/avoidance, host-synced fires. | `BALANCE.md` (Molotov cocktail); `src/sim/fire.js`; `src/render/fireFx.js` |
-| CAP-12 | Shop and loadout | The B shop at an owned active Safehouse, Armory or Precinct: armor, ammo, Glock, MP9 and bottles; free Armory stock; E cycles owned weapons. | `BALANCE.md` (Combat); `src/ui/actionBar.js`; `src/sim/combat.js` |
+| CAP-11 | Molotov and fire | Boss-only thrown fire: $50 bottles capped at 3 with a 3-purchase restock each economy tick, 0.5 s prime plus distance-scaled flight, an expanding/shrinking directional oval, armor-ignoring damage and burn, a ranged miss penalty while burning, rain reduction, AI throws/avoidance, host-synced fires. | `BALANCE.md` (Molotov cocktail); `src/sim/fire.js`; `src/render/fireFx.js` |
+| CAP-12 | Shop and loadout | The B shop at an owned active Safehouse, Armory or Precinct, selling Glock, MP9, ammo, Molotov and armor in that order: the MP9 has no Glock prerequisite, while ammo needs an owned gun; rows show the 1–5 menu key plus T/Q/Y quick keys; free Armory stock; E cycles owned weapons. | `BALANCE.md` (Combat); `src/ui/actionBar.js`; `src/sim/combat.js` |
 | CAP-13 | Protection and recovery | Kevlar armor, friendly-turf HP regeneration, and night/rain stealth for ranged aggro. | `BALANCE.md` (Armor & sprint, Night & rain accuracy); `src/sim/regen.js` |
 
 ## AI and police
@@ -54,7 +54,7 @@ commit as the capability; do not list unshipped ideas here.
 |---|---|---|---|
 | CAP-19 | HUD and radar | Boss/economy telemetry, crew management, action bar with cooldowns, faction leaderboard, and a 168 px / 672 px city radar with owner-tinted landmark glyphs. | `ARCHITECTURE.md` (UI); `src/ui/hud.js`; `src/render/minimapLayout.js` |
 | CAP-20 | Match summary and rematch | Winner-first end screen with a per-faction scoreboard and a same-seed rematch. | `ARCHITECTURE.md` (UI); `PLAN.md` (`0.11.0`); `src/ui/menus.js` |
-| CAP-21 | Spectator mode | Follow a boss from the leaderboard, release with WASD/arrows or right-click, and 1×/2×/4× speed in single-player. | `ARCHITECTURE.md` (Composition root); `src/main.js` |
+| CAP-21 | Spectator mode | Follow a boss from the leaderboard or pan to a live-feed event, release with WASD/arrows or right-click, and 1×/2×/4× speed in single-player. | `ARCHITECTURE.md` (Composition root); `src/main.js` |
 | CAP-22 | Combat presentation and audio | Directional blood, decals, corpses and fire FX; synthesized stereo SFX with reverb, distinct gun reports, screams and crackle; static soundtrack playlist. | `ARCHITECTURE.md` (Audio, Rendering); `PERFORMANCE.md` (Blood & corpse budget); `src/audio/`, `src/render/` |
 | CAP-23 | Multiplayer | Host-authoritative P2P for 2–4 seats: lobby invite codes/links, human/AI seats, snapshot interpolation, guest-derived combat FX and AI takeover on disconnect. | `ARCHITECTURE.md` (Networking); `tests/mp-harness.html` |
 | CAP-25 | Weather and time | Day/night/rain cycle driving accuracy penalties, ranged aggro stealth and molotov rain reduction. | `BALANCE.md` (Weather & time); `src/core/weather.js` |

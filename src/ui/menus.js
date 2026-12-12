@@ -507,7 +507,7 @@ function resetSpectateState() {
   syncSpectateSpeedButton();
 }
 
-export function openSetupMenu() {
+export function openSetupMenu(tab = 'manual') {
   state.net.cleanup(true);
   state.net.setMode('SINGLE');
   state.gameStarted = false;
@@ -523,7 +523,20 @@ export function openSetupMenu() {
   document.getElementById('setup-modal').classList.remove('hidden');
   setWorldSeedDisplay();
   renderSetupCapControls();
-  setSetupTab('manual');
+  setSetupTab(tab);
+}
+
+/** In-game restarts keep the prior play context: single player or the same MP seat. */
+export function setupTabForRestart(mode) {
+  if (mode === 'HOST') return 'host';
+  if (mode === 'JOIN') return 'join';
+  return 'single';
+}
+
+/** Open setup from an in-game New Game action without forcing the Field Manual. */
+export function openRestartSetupMenu() {
+  const mode = state.net && state.net.mode;
+  openSetupMenu(setupTabForRestart(mode));
 }
 
 
@@ -984,15 +997,15 @@ document.getElementById('btn-start-game').addEventListener('click', () => {
   setWorldSeedDisplay(worldSeed);
 });
 
-document.getElementById('btn-reset').addEventListener('click', openSetupMenu);
-document.getElementById('btn-victory-restart').addEventListener('click', openSetupMenu);
-document.getElementById('btn-restart-match').addEventListener('click', openSetupMenu);
-document.getElementById('btn-police-new-game')?.addEventListener('click', openSetupMenu);
+document.getElementById('btn-reset').addEventListener('click', openRestartSetupMenu);
+document.getElementById('btn-victory-restart').addEventListener('click', openRestartSetupMenu);
+document.getElementById('btn-restart-match').addEventListener('click', openRestartSetupMenu);
+document.getElementById('btn-police-new-game')?.addEventListener('click', openRestartSetupMenu);
 for (const button of document.querySelectorAll('.btn-rematch-same-seed')) {
   button.addEventListener('click', startRematchSameSeed);
 }
-document.getElementById('btn-spectate-new-game').addEventListener('click', openSetupMenu);
-document.getElementById('btn-disconnect-return').addEventListener('click', openSetupMenu);
+document.getElementById('btn-spectate-new-game').addEventListener('click', openRestartSetupMenu);
+document.getElementById('btn-disconnect-return').addEventListener('click', openRestartSetupMenu);
 
 document.getElementById('btn-victory-continue').addEventListener('click', () => {
   document.getElementById('victory-banner').classList.add('hidden');

@@ -213,6 +213,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'q') requestBuyArmor();
   if (k === 't' && !wasDown) requestBuyAmmo();
+  if (k === 'y' && !wasDown) requestBuyMolotov();
   if (k === 'r' && !wasDown) requestReload();
   if (k === 'e' && !wasDown) requestSwitchWeapon();
   if (k === 'c' && !wasDown) requestBuildSafehouse();
@@ -238,11 +239,11 @@ window.addEventListener('keydown', (e) => {
       setOrdersMenu(null);
     }
   } else if (state.buyMenuOpen && !wasDown) {
-    if (e.key === '1') buyFromMenu(requestBuyArmor);
-    else if (e.key === '2') buyFromMenu(requestBuyAmmo);
-    else if (e.key === '3') buyFromMenu(requestBuyGlock);
-    else if (e.key === '4') buyFromMenu(requestBuyMp9);
-    else if (e.key === '5') buyFromMenu(requestBuyMolotov);
+    if (e.key === '1') buyFromMenu(requestBuyGlock);
+    else if (e.key === '2') buyFromMenu(requestBuyMp9);
+    else if (e.key === '3') buyFromMenu(requestBuyAmmo);
+    else if (e.key === '4') buyFromMenu(requestBuyMolotov);
+    else if (e.key === '5') buyFromMenu(requestBuyArmor);
     else setBuyMenuOpen(false);
   }
 });

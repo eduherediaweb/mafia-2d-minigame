@@ -214,8 +214,10 @@
           </div>
           <button id="btn-build-safehouse" type="button"
                   class="mt-1.5 w-full bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed border border-amber-500/40 text-amber-100 font-bold text-[10px] px-2 py-1 rounded transition"
+                  aria-label="Build a Safehouse here (C)"
                   title="Build a Safehouse on your current turf (C)">
-            Build Safehouse
+            <kbd class="mgmt-key" aria-hidden="true">C</kbd>
+            <span id="btn-build-safehouse-text">Build</span>
           </button>
           <div id="mgmt-safehouse-status" class="mt-1 text-[9px] leading-tight text-zinc-500">
             Stand on your own turf
@@ -325,7 +327,7 @@
         <span id="cooldown-sprint" class="action-cooldown" aria-hidden="true"></span>
       </button>
 
-      <button id="btn-buy-menu" type="button" class="action-btn action-violet" data-tip="Buy — armor, 9mm ammo, Glock 19, MP9 or Molotov [B]" aria-label="Open buy menu (B)" aria-expanded="false" aria-controls="buy-menu">
+      <button id="btn-buy-menu" type="button" class="action-btn action-violet" data-tip="Buy — Glock 19, MP9, 9mm ammo, Molotov or armor [B]" aria-label="Open buy menu (B)" aria-expanded="false" aria-controls="buy-menu">
         <span class="action-icon">🛒</span>
         <span class="action-label">Buy</span>
         <kbd class="action-key">B</kbd>
@@ -335,23 +337,8 @@
       <div id="buy-menu" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 glass-panel rounded-xl p-2 space-y-1">
         <div class="buy-menu-title">Buy · Boss only</div>
         <div id="buy-menu-lock" class="buy-menu-lock hidden">Shop only at your Safehouse, Armory or Precinct</div>
-        <button id="btn-buy-armor" type="button" class="buy-item" data-tip="Kevlar armor — +600 armor, every 3 ticks [Q]" aria-label="Buy kevlar armor ($2,000) [Q]">
-          <kbd class="buy-key">1</kbd>
-          <span class="buy-icon">🛡️</span>
-          <span class="buy-label">Armor<span class="buy-sub">+600 Kevlar</span></span>
-          <span id="action-status-armor" class="buy-status">$2,000</span>
-          <span id="cooldown-armor" class="buy-cooldown" aria-hidden="true"></span>
-        </button>
-        <button id="btn-buy-ammo" type="button" class="buy-item" data-tip="9mm ammo — 20 rounds for the active weapon [T]" aria-label="Buy 9mm ammo (20 rounds, $20) [T]">
-          <kbd class="buy-key">2</kbd>
-          <span class="buy-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h6v4l2 3v11H7V10l2-3z" /></svg>
-          </span>
-          <span class="buy-label">9mm ammo<span class="buy-sub">20 rounds</span></span>
-          <span id="action-status-ammo" class="buy-status">$20</span>
-        </button>
-        <button id="btn-buy-glock" type="button" class="buy-item" data-tip="Glock 19 — 9mm pistol, 10-round magazine with 1 loaded, $1,000" aria-label="Buy Glock 19 ($1,000)">
-          <kbd class="buy-key">3</kbd>
+        <button id="btn-buy-glock" type="button" class="buy-item" data-tip="Glock 19 — 9mm pistol, 10-round magazine with 1 loaded, $1,000 [B → 1]" aria-label="Buy Glock 19 ($1,000)">
+          <kbd class="buy-key" title="Menu key">1</kbd>
           <span class="buy-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="4" y="7" width="13" height="4" rx="1" fill="currentColor" />
@@ -364,8 +351,8 @@
           <span class="buy-label">Glock 19<span class="buy-sub">9mm pistol</span></span>
           <span id="action-status-glock" class="buy-status">$1,000</span>
         </button>
-        <button id="btn-buy-mp9" type="button" class="buy-item" data-tip="MP9 SMG — boss-only upgrade: 20 rounds with 1 loaded, 0.1s automatic, 700px, $4,000" aria-label="Buy MP9 SMG (one-time, $4,000)">
-          <kbd class="buy-key">4</kbd>
+        <button id="btn-buy-mp9" type="button" class="buy-item" data-tip="MP9 SMG — boss-only: 20 rounds with 1 loaded, 0.1s automatic, 700px, $4,000; no Glock required [B → 2]" aria-label="Buy MP9 SMG (one-time, $4,000)">
+          <kbd class="buy-key" title="Menu key">2</kbd>
           <span class="buy-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M2 8h4l1-2h6l2 2h6v2h-3l-1 1h-6l-2 3H6l2-4H2z" />
@@ -374,10 +361,19 @@
             </svg>
           </span>
           <span class="buy-label">MP9<span class="buy-sub">SMG · 20 rounds</span></span>
-          <span id="action-status-mp9" class="buy-status">LOCKED</span>
+          <span id="action-status-mp9" class="buy-status">$4,000</span>
         </button>
-        <button id="btn-buy-molotov" type="button" class="buy-item" data-tip="Molotov — +1 bottle (max 4), $100, free at an Armory [B → 5]" aria-label="Buy a molotov bottle ($100)">
-          <kbd class="buy-key">5</kbd>
+        <button id="btn-buy-ammo" type="button" class="buy-item" data-tip="9mm ammo — 20 rounds for the active weapon, requires an owned gun [T or B → 3]" aria-label="Buy 9mm ammo (20 rounds, $20) [T]">
+          <kbd class="buy-key" title="Menu key">3</kbd>
+          <span class="buy-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h6v4l2 3v11H7V10l2-3z" /></svg>
+          </span>
+          <span class="buy-label">9mm ammo<span class="buy-sub">20 rounds</span></span>
+          <kbd class="buy-shortcut" title="Quick-buy shortcut">T</kbd>
+          <span id="action-status-ammo" class="buy-status">$20</span>
+        </button>
+        <button id="btn-buy-molotov" type="button" class="buy-item" data-tip="Molotov — +1 bottle (max 3, 3 per tick), $50, free at an Armory [Y or B → 4]" aria-label="Buy a molotov bottle ($50) [Y]">
+          <kbd class="buy-key" title="Menu key">4</kbd>
           <span class="buy-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d="M9 3h6l-1 3v2l2 3v9H8v-9l2-3V6z" />
@@ -385,8 +381,17 @@
               <path d="M12 1c1.6-1.2 3.2-.4 4 1.2-1.6-.4-2.4.2-3 1.4z" fill="#fb923c" />
             </svg>
           </span>
-          <span class="buy-label">Molotov<span class="buy-sub">1 bottle · max 4</span></span>
-          <span id="action-status-molotov" class="buy-status">$100</span>
+          <span class="buy-label">Molotov<span class="buy-sub">1 bottle · max 3 · 3/tick</span></span>
+          <kbd class="buy-shortcut" title="Quick-buy shortcut">Y</kbd>
+          <span id="action-status-molotov" class="buy-status">$50</span>
+        </button>
+        <button id="btn-buy-armor" type="button" class="buy-item" data-tip="Kevlar armor — +600 armor, every 3 ticks [Q or B → 5]" aria-label="Buy kevlar armor ($2,000) [Q]">
+          <kbd class="buy-key" title="Menu key">5</kbd>
+          <span class="buy-icon">🛡️</span>
+          <span class="buy-label">Armor<span class="buy-sub">+600 Kevlar</span></span>
+          <kbd class="buy-shortcut" title="Quick-buy shortcut">Q</kbd>
+          <span id="action-status-armor" class="buy-status">$2,000</span>
+          <span id="cooldown-armor" class="buy-cooldown" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -989,6 +994,7 @@
                     <span><kbd class="manual-key">C</kbd> safehouse</span>
                     <span><kbd class="manual-key">Q</kbd> armor</span>
                     <span><kbd class="manual-key">T</kbd> ammo</span>
+                    <span><kbd class="manual-key">Y</kbd> molotov</span>
                     <span><kbd class="manual-key">R</kbd> reload</span>
                     <span><kbd class="manual-key">E</kbd> weapon</span>
                     <span><kbd class="manual-key">G</kbd>/<kbd class="manual-key">L</kbd> orders</span>
@@ -1011,6 +1017,7 @@
                     <li><b>⌂ Safehouse</b> — the only recruitment spawn point and <b>+3 crew support</b>. Build with <kbd class="manual-key">C</kbd> on a secure owned turf.</li>
                     <li>HQ starts active. Limit is 1 + one per 15 owned blocks (max 12); build cost is <b>2× the turf's income</b>, takes <b>3 ticks</b>, and upkeep is <b>15% of that income per tick</b>.</li>
                     <li>Each active Safehouse can recruit up to <b>1 Underboss / 2 Captains / 7 Soldiers per tick</b>.</li>
+                    <li>Crew Management's Build button shows the <b>C</b> key; its status line turns green when ready, red when blocked, yellow while building and blue when built.</li>
                     <li>A $2,500 Casino turf costs $5,000 to build and $375/tick in upkeep; a $500 turf costs $1,000 and $75/tick.</li>
                     <li>Capture takes <b>4×</b> normal time and destroys it. No active Safehouse means no recruits.</li>
                   </ul>
@@ -1029,6 +1036,7 @@
                   <div class="manual-quick-title">Spectator</div>
                   <ul class="manual-quick-list">
                     <li>Click a leaderboard row to follow that Boss.</li>
+                    <li>Click a live-feed event to pan to it.</li>
                     <li><kbd class="manual-key">WASD</kbd> or right-click releases the camera.</li>
                     <li>Single-player spectating supports <b>1× / 2× / 4×</b> speed.</li>
                   </ul>
@@ -1091,17 +1099,17 @@
                     <tr>
                       <th scope="row"><span class="manual-action action-amber">Glock 19</span></th>
                       <td><span class="manual-key">LMB</span></td>
-                      <td>Fire the Glock: 600px · 10 rounds · 0.2s cadence · 3s reload. Bosses buy it first; rounds can hit allies.</td>
+                      <td>Fire the Glock: 600px · 10 rounds · 0.2s cadence · 3s reload. No prerequisite; rounds can hit allies.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-violet">MP9</span></th>
                       <td><span class="manual-key">LMB</span><span class="manual-subkey">hold</span></td>
-                      <td>Boss only · requires Glock · 20 rounds · 0.1s automatic fire · 700px (600–700 = 30% hit) · same damage as Glock · 4s reload.</td>
+                      <td>Boss only · no Glock required · 20 rounds · 0.1s automatic fire · 700px (600–700 = 30% hit) · same damage as Glock · 4s reload.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-amber">Molotov</span></th>
                       <td><span class="manual-key">LMB</span></td>
-                      <td>Boss only · $100 per bottle (max 4) · 360px throw · 100px fire · 7s · 12 dmg every 0.5s. Fire ignores armor and burns everyone, including your own crew. The bottle flies over units, cars and props; only buildings stop it.</td>
+                      <td>Boss only · $50 per bottle (max 3, 3 buys per tick) · 380px throw · 120+75px directional oval · 12s · 11 dmg every 0.4s. Fire ignores armor and burns everyone, including your own crew. The bottle flies over units, cars and props; only buildings stop it.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action">Reload</span></th>
@@ -1116,7 +1124,7 @@
                     <tr>
                       <th scope="row"><span class="manual-action action-violet">Shop</span></th>
                       <td><span class="manual-key">B</span></td>
-                      <td>Boss-only shop at your Safehouse, Armory or Precinct. Armory purchases are free. Purchases keep it open; B or any other key closes it.</td>
+                      <td>Boss-only shop at your Safehouse, Armory or Precinct. Armory purchases are free. Rows show their 1–5 menu key and T/Q/Y quick keys. Purchases keep it open; B or any other key closes it.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-amber">Build Safehouse</span></th>
@@ -1125,28 +1133,28 @@
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-sky">Buy armor</span></th>
-                      <td><span class="manual-key">Q</span> <span class="manual-or">or</span> <span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">1</span></td>
+                      <td><span class="manual-key">Q</span> <span class="manual-or">or</span> <span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">5</span></td>
                       <td>+600 armor for $2,000; every 3 ticks.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-sky">Buy ammo</span></th>
-                      <td><span class="manual-key">T</span> <span class="manual-or">or</span> <span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">2</span></td>
-                      <td>20 rounds for the active gun ($20): 2 Glock mags or 1 MP9 mag; with the knife out it fills the best gun you own. Caps 20 Glock / 10 MP9.</td>
+                      <td><span class="manual-key">T</span> <span class="manual-or">or</span> <span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">3</span></td>
+                      <td>20 rounds for the active gun ($20): 2 Glock mags or 1 MP9 mag; with the knife out it fills the best gun you own. Needs an owned gun. Caps 20 Glock / 10 MP9.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-amber">Buy Glock 19</span></th>
-                      <td><span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">3</span></td>
+                      <td><span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">1</span></td>
                       <td>$1,000 one-time; includes one loaded 10-round magazine.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-violet">Buy MP9</span></th>
-                      <td><span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">4</span></td>
-                      <td>$4,000 one-time after the Glock; includes one loaded 20-round magazine.</td>
+                      <td><span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">2</span></td>
+                      <td>$4,000 one-time; no Glock required; includes one loaded 20-round magazine.</td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-amber">Buy molotov</span></th>
-                      <td><span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">5</span></td>
-                      <td>$100 per bottle (max 4); the first bottle adds the molotov slot permanently. Free at an Armory. Three seconds between throws.</td>
+                      <td><span class="manual-key">Y</span> <span class="manual-or">or</span> <span class="manual-key">B</span> <span class="manual-arrow">→</span> <span class="manual-key">4</span></td>
+                      <td>$50 per bottle (max 3); the shop restocks 3 purchases each economy tick. The first bottle adds the molotov slot permanently. Free at an Armory. Three seconds between throws. Fire or burn raises ranged miss chance by 50%.</td></td>
                     </tr>
                     <tr>
                       <th scope="row"><span class="manual-action action-sky">Global orders</span></th>
@@ -1261,7 +1269,7 @@
                     </table>
                   </div>
                   <p class="manual-note">
-                    Every boss starts with the knife. Buy the Glock 19 under <b>B</b> → <b>3</b>; it comes with one loaded 10-round magazine and equips immediately, and reserve ammo is bought under <b>B</b> → <b>2</b>. Underbosses already carry it. <b>E</b> cycles knife → Glock → MP9. R reloads early; the reload keeps running if you switch to the knife. Shots hit the visible legs, torso and head, not just the feet. Rounds can hit allies, while AI holds fire when a building or ally blocks the shot.
+                    Every boss starts with the knife. Buy the Glock 19 under <b>B</b> → <b>1</b>; it comes with one loaded 10-round magazine and equips immediately, and reserve ammo is bought under <b>B</b> → <b>3</b>. Underbosses already carry it. <b>E</b> cycles knife → Glock → MP9. R reloads early; the reload keeps running if you switch to the knife. Shots hit the visible legs, torso and head, not just the feet. Rounds can hit allies, while AI holds fire when a building or ally blocks the shot.
                   </p>
                 </div>
 
@@ -1307,7 +1315,7 @@
                     </table>
                   </div>
                   <p class="manual-note">
-                    Buy it under <b>B</b> → <b>4</b> after the Glock 19; it adds a third active weapon and comes with one loaded 20-round magazine, equipping immediately. Press <b>E</b> to cycle knife → Glock → MP9. Buy <b>B</b> → <b>2</b> for 20 rounds of the active gun: 2 Glock mags or 1 MP9 mag (caps 20 Glock / 10 MP9). Reloads spend 1 spare mag and continue if you switch to the knife. The first 600px keep Glock accuracy, then a low-chance 100px tail. R reloads early and discards the magazine.
+                    Buy it under <b>B</b> → <b>2</b> with or without the Glock 19; it adds a third active weapon and comes with one loaded 20-round magazine, equipping immediately. Press <b>E</b> to cycle knife → Glock → MP9. Buy <b>B</b> → <b>3</b> for 20 rounds of the active gun: 2 Glock mags or 1 MP9 mag (caps 20 Glock / 10 MP9). Reloads spend 1 spare mag and continue if you switch to the knife. The first 600px keep Glock accuracy, then a low-chance 100px tail. R reloads early and discards the magazine.
                   </p>
                 </div>
 
@@ -1327,8 +1335,9 @@
                     <span class="manual-card-tag">THROWN FIRE</span>
                   </div>
                   <div class="manual-stats">
-                    <span class="manual-stat"><b>$100</b> per bottle</span>
-                    <span class="manual-stat"><b>4</b> max</span>
+                    <span class="manual-stat"><b>$50</b> per bottle</span>
+                    <span class="manual-stat"><b>3</b> max</span>
+                    <span class="manual-stat"><b>3</b> per tick</span>
                     <span class="manual-stat"><b>3s</b> between throws</span>
                   </div>
                   <div class="manual-table-wrap manual-table-wrap-flat">
@@ -1342,12 +1351,12 @@
                         </tr>
                       </thead>
                       <tbody>
-                        <tr><th scope="row">360px · 1s flight</th><td>100px · 7s</td><td>12 / 0.5s</td><td>4s · 8/s</td></tr>
+                        <tr><th scope="row">380px · 0.4–1.2s flight</th><td>120+75px oval · 12s</td><td>11 / 0.4s</td><td>5s · 3 / 0.4s</td></tr>
                       </tbody>
                     </table>
                   </div>
                   <p class="manual-note">
-                    Buy bottles under <b>B</b> → <b>5</b>; the first one permanently adds the weapon to the <b>E</b> cycle, and the slot stays when you run dry. LMB throws at the cursor up to 360px; the 3s throw cooldown is separate from the gun/knife cooldown. The bottle flies over units, cars and props; only buildings stop it, and water douses it. Fire ignores kevlar, damages every faction including your own crew and Boss, and refreshes a 4-second burn after you leave. Overlapping puddles do not stack damage. Rain halves the puddle and burn. AI bosses buy bottles after the MP9 and throw them at clusters when no ally is in the blast.
+                    Buy bottles under <b>B</b> → <b>4</b>; the first one permanently adds the weapon to the <b>E</b> cycle, and the slot stays when you run dry. LMB primes for 0.5s, then throws up to 380px over units, cars and props; only buildings stop it, and water douses it. Flight takes 0.4–1.2s by distance. The damaging fire oval is 120+75px along the throw line and stays full size for 12s; an extra flame surface expands over 2s, holds, then shrinks back to 50% over the final 2s. Fire ignores kevlar, damages every faction including your own crew and Boss, and refreshes a 5s burn after you leave. Overlapping puddles do not stack damage. Rain halves the puddle and burn. Standing in fire or burning raises ranged miss chance by 50%. AI bosses buy bottles after the MP9 and throw them at clusters when no ally is in the blast.
                   </p>
                 </div>
               </div>
@@ -1561,7 +1570,7 @@
                     <li>Boss slash: 0.8s cooldown · 3 targets · 52px reach · 150° arc</li>
                     <li>Glock 19 9mm: $1,000 · 0.2s cadence · 10 rounds · 3s reload · 50-80 dmg · 600px range · R reload</li>
                     <li>Boss MP9: $4,000 · 0.1s automatic cadence · 20 rounds · 4s reload · 50-80 dmg · 600px + 600-700px at 30% · hold LMB</li>
-                    <li>Boss molotov: $100/bottle (max 4) · 360px · 100px fire · 7s · 12 dmg/0.5s · armor ignored · 4s burn at 8/s · 3s between throws · rain halves</li>
+                    <li>Boss molotov: $50/bottle (max 3, 3 buys/tick) · 380px · 120+75px oval · 12s · 11 dmg/0.4s · armor ignored · 5s burn at 7.5/s · 3s between throws · rain halves · fire adds 50% ranged miss</li>
                     <li>Crew knife: Underboss 3 / 120° / 1.0s / 50px · Captain 2 / 100° / 1.2s / 48px · Soldier 1 / 90° / 1.5s / 46px</li>
                     <li>Boss armor: $2,000 for +600 · 3-tick cooldown</li>
                     <li>Sprint (Boss only): 1.5× for 4.0s · 6.0s cooldown</li>
@@ -1579,33 +1588,38 @@
               <ol class="manual-changelog-list">
                 <li>
                   <span class="manual-changelog-date">2026-12-12</span>
+                  <span class="manual-changelog-version">0.20</span>
+                  <span>Molotov rework: $50 bottles capped at 3 with 3 buys per tick, prime/flight timing, a stable 12s directional fire oval, 11/3 damage ticks, a ranged miss penalty, plus spectator, New Game, shop and Safehouse UI polish.</span>
+                </li>
+                <li>
+                  <span class="manual-changelog-date">2026-12-12</span>
                   <span class="manual-changelog-version">0.19</span>
-                  <span>Boss portraits: generated portraits for the American Mafia, Russian Bratva, Japanese Yakuza and Chinese Triads now identify each Boss in the HUD brand frame, the multiplayer seat list and the victory/defeat screens; the seat color tints the portrait ring, and syndicates without art show a plain silhouette.</span>
+                  <span>Generated Boss portraits in the HUD, multiplayer seats and end screens, with a silhouette fallback for syndicates without art.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-12</span>
                   <span class="manual-changelog-version">0.18</span>
-                  <span>Offline build: the game ships its own styling and networking code instead of loading it from the internet, so single-player and same-PC multi-tab play work with no connection; only cross-machine multiplayer still needs the web.</span>
+                  <span>Offline build: the game ships its own styling and networking code, so single-player and same-PC multi-tab play need no internet.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-09</span>
                   <span class="manual-changelog-version">0.17</span>
-                  <span>Molotov cocktail plus an audio realism pass: a boss-only thrown fire weapon with bottle refills, armor-ignoring puddles, lingering burn, friendly fire, rain/water interaction, AI throws and fire avoidance, and multiplayer sync; camera-relative stereo, concrete slapback reverb, distinct Glock/MP9 reports, crackle textures and formant screams/groans on death; AI bosses now return fire at in-range threats, knife at point blank while reloading, use clear secondary targets and keep the bottle cooldown separate from the gun; directional blood spray, oxidized decals and expanding death pools.</span>
+                  <span>Molotov plus audio realism: thrown fire, stereo gun reports, urban reverb, screams and blood FX.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-08</span>
                   <span class="manual-changelog-version">0.16</span>
-                  <span>Learn-by-playing tutorial: a controlled 5×5 sandbox with step-by-step movement, combat, shop, radar, turf capture, Safehouses, recruitment, orders and a final kill; split Field Manual entry for new and experienced players.</span>
+                  <span>Learn-by-playing tutorial covering movement, combat, shop, radar, turf, Safehouses, recruitment, orders and a final kill.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-08</span>
                   <span class="manual-changelog-version">0.15</span>
-                  <span>Nigerian Aye and Mocro Maffia join the eight-syndicate roster with their own titles; new faction-equivalence table with a reserved unique-feature column.</span>
+                  <span>Nigerian Aye and Mocro Maffia join the roster, with a faction-equivalence table.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-08</span>
                   <span class="manual-changelog-version">0.14</span>
-                  <span>21×21 blocks with promenades and parking, massed textured buildings, landmark facades, layered economy, turf and Safehouse crew support, four-Soldier opening, per-Safehouse recruitment, equipment shops only at Safehouse/Armory/Precinct with AI bosses pathing to them, and a clearer turf HUD.</span>
+                  <span>21×21 blocks, landmark facades, layered economy, turf-supported crews, per-Safehouse recruitment and AI shop trips.</span>
                 </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-08</span>
@@ -1621,11 +1635,6 @@
                   <span class="manual-changelog-date">2026-12-05</span>
                   <span class="manual-changelog-version">0.11</span>
                   <span>Landmarks, spectator follow and speed, police tracker, live feed, winner-first summaries and adaptive AI orders.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-11-28</span>
-                  <span class="manual-changelog-version">0.10.1</span>
-                  <span>AI-only spectator matches, free camera panning, soundtrack playlist and faction colours.</span>
                 </li>
               </ol>
             </div>

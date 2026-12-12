@@ -438,7 +438,23 @@
     .mgmt-tier-underboss .mgmt-rank-name,
     .mgmt-tier-underboss .mgmt-cap-value { color: #fcd34d; }
     #mgmt-safehouse-status.is-ready { color: #86efac; }
-    #mgmt-safehouse-status.is-warning { color: #fda4af; }
+    #mgmt-safehouse-status.is-blocked { color: #fda4af; }
+    #mgmt-safehouse-status.is-building { color: #fcd34d; }
+    #mgmt-safehouse-status.is-built { color: #7dd3fc; }
+    .mgmt-key {
+      display: inline-block;
+      margin-right: 5px;
+      padding: 0 4px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 4px;
+      background: rgba(24, 24, 27, 0.9);
+      color: #fde68a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.5;
+      vertical-align: 1px;
+    }
 
     .mgmt-tier-head {
       display: flex;
@@ -1046,6 +1062,21 @@
       font-weight: 800;
       text-align: center;
     }
+    .buy-shortcut {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      min-width: 16px;
+      padding: 1px 3px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 4px;
+      background: rgba(24, 24, 27, 0.9);
+      color: #fde68a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 8px;
+      font-weight: 800;
+      text-align: center;
+    }
     .buy-icon {
       position: relative;
       z-index: 1;
@@ -1095,6 +1126,9 @@
     .buy-item[data-state='affordable'] .buy-status,
     .buy-item[data-state='full'] .buy-status {
       color: #4ade80;
+    }
+    .buy-item[data-state='restock'] .buy-status {
+      color: #fbbf24;
     }
     .buy-item[data-state='unaffordable'] .buy-status,
     .buy-item[data-state='disabled'] .buy-status {

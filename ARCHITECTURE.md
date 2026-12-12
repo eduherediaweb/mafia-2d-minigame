@@ -486,17 +486,21 @@ only; `render/combatFx.js` draws blood/corpses/text/arcs/tracers and `audio/comb
 plays the combat SFX. The host's `shot:fired` subscriber broadcasts ephemeral tracers to
 guests.
 
-`sim/fire.js` owns the boss-only molotov: the cursor throw is clamped to 360px, traced
-against buildings only (units/cars/props are flown over), and becomes a delayed fire
-(`MOLOTOV.flightTime`) with a 100px radius, 7s lifetime, 12 damage per 0.5s through armor,
-and a 4s/8-per-second burn after leaving. Overlaps never stack; rain halves lifetime and
-burn; water douses the bottle. Fires live on `state.fires`, tick 2 Hz from
-`sim/simulation.js`, damage every faction (kills credit the thrower and normal heat), and
-seed `findFireEscapePoint` so AI steps out. The first $100 bottle permanently adds the
-weapon slot; bottles cap at 4. `unit.molotovCooldown` owns the 3 s throw cadence separately
-from `attackCooldown`, so a throw never disables the gun or knife. AI bosses buy bottles after the MP9 and throw at clusters
-only when no ally is in the blast. The host snapshots `state.fires`; the throw/ignite facts
-are broadcast for guest SFX and a predicted local toss.
+`sim/fire.js` owns the boss-only molotov: the cursor throw is clamped to 380px, traced
+against buildings only (units/cars/props are flown over), and becomes a delayed fire after a
+0.5s prime plus distance-scaled 0.4–1.2s flight. The 12s damage footprint is a constant
+rotated oval: 120px cross-axis and 195px along the throw line. An extra flame surface pulses
+50% → 100% over the first 2s and back to 50% over the final 2s inside that fixed footprint.
+It deals 11 damage every 0.4s through armor, with a 5s burn at
+3 damage every 0.4s after leaving, and multiplies ranged miss chance by 1.5 while inside or
+burning. Overlaps never stack; rain halves lifetime and burn; water douses the bottle. Fires
+live on `state.fires`, tick at 2.5 Hz from `sim/simulation.js`, damage every faction (kills
+credit the thrower and normal heat), and seed `findFireEscapePoint` so AI steps out. The first
+$50 bottle permanently adds the weapon slot; bottles cap at 3. `unit.molotovCooldown` owns the
+3 s throw cadence separately from `attackCooldown`, so a throw never disables the gun or knife.
+AI bosses buy bottles after the MP9 and throw at clusters only when no ally is in the blast.
+The host snapshots `state.fires`; the throw/ignite facts are broadcast for guest SFX and a
+predicted local toss.
 
 ### Economy
 `sim/economy.js`: income totals from owned chunks, operating costs (crew upkeep and
@@ -614,8 +618,9 @@ controllers live in their own modules):
   not replayed on guests; guests derive presentation from snapshots/interpolation. Damage,
   blood, armor, death and slash feedback are reconstructed from snapshot deltas; the SHOT
   event carries the tracer plus miss/impact data for muzzle flashes, casings and MISS text.
-  Molotov puddles ride the snapshot (position, radius, remaining, flight delay, faction);
-  the MOLOTOV event only carries the throw arc/ignite for SFX and a predicted local toss.
+  Molotov puddles ride the snapshot (position, angle, base/directional radii, duration,
+  remaining, flight delay, faction); the MOLOTOV event only carries the throw arc/ignite for
+  SFX and a predicted local toss.
   Never emit per NPC while applying a snapshot.
 - **Determinism:** the world seed is sent in `INIT_MATCH`; guests generate the same city.
 

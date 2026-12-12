@@ -122,6 +122,11 @@ function updateSpectatorCamera(dt) {
 
 /** Host/single-player mouse aim: turn the boss toward the cursor in world space. */
 export function updateLocalAim() {
+  if (state.isSpectating) {
+    // No player weapon to aim while spectating (AI-only start or after defeat).
+    state.aimInside = false;
+    return;
+  }
   if (!state.mouse.inside || !canvas || canvas.width <= 0) {
     state.aimInside = false;
     return;

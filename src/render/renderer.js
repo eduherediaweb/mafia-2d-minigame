@@ -305,7 +305,9 @@ export function render(dt = 1 / 60) {
   // 3. Waypoint marker & weapon range ring for the local boss
   perf.start('renderMarkers');
   const localBoss = getLocalBoss();
-  if (localBoss && isLocalBossAlive()) {
+  // Spectators have no player avatar: never draw player-only waypoint, range
+  // ring, aim guide or crosshair around whichever Boss getLocalBoss resolves to.
+  if (!state.isSpectating && localBoss && isLocalBossAlive()) {
     const localWeapon = getWeaponStats(localBoss);
     if (localBoss.targetX !== null && localBoss.targetY !== null) {
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';

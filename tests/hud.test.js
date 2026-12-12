@@ -42,6 +42,7 @@ const KEYS = [
   'spectatorMode',
   'spectateFollowFaction',
   'simSpeedMultiplier',
+  'matchStats',
 ];
 
 function makeWorld() {
@@ -106,6 +107,7 @@ function withHudState(opts, fn) {
   state.spectatorMode = Boolean(opts.spectatorMode);
   state.spectateFollowFaction = opts.spectateFollowFaction ?? null;
   state.simSpeedMultiplier = opts.simSpeedMultiplier ?? 1;
+  state.matchStats = opts.matchStats ? { ...opts.matchStats } : null;
 
   try {
     return fn();
@@ -322,7 +324,7 @@ test('hud: police tracker collapse state survives HUD refreshes', () => {
 });
 
 test('hud: live feed caps at 100 entries and renders newest first', () => {
-  withHudState({ eventFeed: [] }, () => {
+  withHudState({ eventFeed: [], isSpectating: true }, () => {
     for (let i = 0; i < 105; i++) {
       pushEventFeed({ kind: 'info', text: `event ${i}`, x: i, y: i });
     }
@@ -336,6 +338,27 @@ test('hud: live feed caps at 100 entries and renders newest first', () => {
     assert(rows[0].textContent.includes('event 104'), rows[0].textContent);
     assert(rows[0].classList.contains('is-pan'));
     assertEqual(rows[0].getAttribute('data-feed-x'), '104');
+  });
+});
+
+test('hud: live feed only offers camera panning while spectating', () => {
+  withHudState({ eventFeed: [], isSpectating: false }, () => {
+    pushEventFeed({ kind: 'info', text: 'playing event', x: 12, y: 34 });
+    updateHUD();
+    const row = document.querySelector('#event-feed-list .event-feed-row');
+    assert(row.disabled, 'playing rows should not advertise panning');
+    assert(!row.classList.contains('is-pan'), 'playing rows should not be pan rows');
+    assertEqual(row.getAttribute('data-feed-x'), null);
+    assertEqual(row.getAttribute('title'), null);
+
+    state.isSpectating = true;
+    updateHUD();
+    const spectatorRow = document.querySelector('#event-feed-list .event-feed-row');
+    assert(!spectatorRow.disabled, 'spectator rows should be clickable');
+    assert(spectatorRow.classList.contains('is-pan'), 'spectator rows should be pan rows');
+    assertEqual(spectatorRow.getAttribute('data-feed-x'), '12');
+    assertEqual(spectatorRow.getAttribute('data-feed-y'), '34');
+    assertEqual(spectatorRow.getAttribute('title'), 'Pan camera to this event');
   });
 });
 
@@ -440,7 +463,7 @@ test('hud: expenses split upkeep, crew corruption and turf administration', () =
   );
 });
 
-test('hud: safehouse panel shows cap, upkeep and build availability', () => {
+test('hud: safehouse panel shows cap, upkeep and color-coded build states', () => {
   withHudState({ treasuries: { [Faction.PLAYER]: 5000 } }, () => {
     state.world.getChunk = (cx, cy) => state.world.chunks.get(`${cx},${cy}`) || null;
     state.world.worldToTile = () => ({ cx: 0, cy: 0 });
@@ -450,13 +473,17 @@ test('hud: safehouse panel shows cap, upkeep and build availability', () => {
     assertEqual(document.getElementById('mgmt-safehouse-count').textContent, '1/1');
     assertEqual(document.getElementById('mgmt-safehouse-upkeep').textContent, '-$150/hr (1)');
     assertEqual(
-      document.getElementById('btn-build-safehouse').textContent,
-      'Build Safehouse · $2,000'
+      document.getElementById('btn-build-safehouse-text').textContent,
+      'Build · $2,000'
     );
     assertEqual(document.getElementById('btn-build-safehouse').disabled, true);
     assert(
       document.getElementById('mgmt-safehouse-status').textContent.includes('already has a Safehouse'),
       document.getElementById('mgmt-safehouse-status').textContent
+    );
+    assert(
+      document.getElementById('mgmt-safehouse-status').classList.contains('is-built'),
+      'constructed Safehouse should use the built colour'
     );
 
     chunk.safehouse = null;
@@ -470,8 +497,34 @@ test('hud: safehouse panel shows cap, upkeep and build availability', () => {
       'Recruitment halted — no active Safehouse. Boss is ready to build here.'
     );
     assert(
-      document.getElementById('mgmt-safehouse-status').classList.contains('is-warning'),
-      'missing no-safehouse warning class'
+      document.getElementById('mgmt-safehouse-status').classList.contains('is-ready'),
+      'ready build should use the ready colour'
+    );
+
+    chunk.safehouse = { status: 'building', readyTick: 3 };
+    state.matchStats = { ticksElapsed: 0 };
+    updateHUD();
+    assertEqual(document.getElementById('btn-build-safehouse').disabled, true);
+    assertEqual(
+      document.getElementById('mgmt-safehouse-status').textContent,
+      'Under construction · 3 ticks left · recruitment paused'
+    );
+    assert(
+      document.getElementById('mgmt-safehouse-status').classList.contains('is-building'),
+      'under-construction Safehouse should use the building colour'
+    );
+
+    chunk.safehouse = null;
+    chunk.faction = Faction.RIVAL_1;
+    updateHUD();
+    assertEqual(document.getElementById('btn-build-safehouse').disabled, true);
+    assertEqual(
+      document.getElementById('mgmt-safehouse-status').textContent,
+      'Recruitment halted — no active Safehouse. Stand on your own turf to build a Safehouse.'
+    );
+    assert(
+      document.getElementById('mgmt-safehouse-status').classList.contains('is-blocked'),
+      'blocked build should use the blocked colour'
     );
   });
 });
