@@ -178,7 +178,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   {
     id: 'safehouse',
     title: 'Build a Safehouse',
-    prompt: 'Press C or click Build Safehouse on your newly captured turf.',
+    prompt: 'Press C or click Build in Crew Management on your newly captured turf.',
     hint: 'Safehouses are the only recruit spawn points. This training build is accelerated.',
     highlight: 'btn-build-safehouse',
     controls: ['C', 'SAFEHOUSE'],

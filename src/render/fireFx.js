@@ -5,7 +5,12 @@ import { MOLOTOV } from '../config/balance.js';
 import { Faction } from '../config/enums.js';
 import { state } from '../core/state.js';
 import { isDayHour } from '../core/weather.js';
-import { traceMolotovImpact } from '../sim/fire.js';
+import {
+  traceMolotovImpact,
+  fireBaseRadii,
+  fireSurfaceRadii,
+  molotovFlightTime,
+} from '../sim/fire.js';
 import { FACTION_META } from '../config/organizations.js';
 import { canvas } from './canvas.js';
 
@@ -69,6 +74,13 @@ const scorchSprite = createSoftSprite(128, [
   [1.0, 'rgba(0, 0, 0, 0)'],
 ]);
 
+const fuelGlowSprite = createSoftSprite(64, [
+  [0.0, 'rgba(255, 146, 58, 0.5)'],
+  [0.45, 'rgba(196, 62, 20, 0.26)'],
+  [0.8, 'rgba(110, 28, 12, 0.08)'],
+  [1.0, 'rgba(60, 14, 8, 0)'],
+]);
+
 const smokeSprite = createSoftSprite(64, [
   [0.0, 'rgba(30, 28, 28, 0.35)'],
   [0.5, 'rgba(40, 38, 38, 0.18)'],
@@ -85,26 +97,43 @@ export function resetFireFx() {
   emitTimer = 0;
 }
 
-export function onMolotovThrown({ x1, y1, x2, y2, flightTime, faction }) {
+export function onMolotovThrown({ x1, y1, x2, y2, primeTime = 0, flightTime, faction }) {
+  const flight = Math.max(0.1, flightTime || MOLOTOV.minFlightTime);
   bottles.push({
     x1,
     y1,
     x2,
     y2,
-    life: Math.max(0.1, flightTime || MOLOTOV.flightTime),
-    maxLife: Math.max(0.1, flightTime || MOLOTOV.flightTime),
+    delay: Math.max(0, primeTime || MOLOTOV.primeTime),
+    life: flight,
+    maxLife: flight,
     color: fireColor(faction),
   });
   if (bottles.length > 12) bottles.shift();
 }
 
-function spawnFlameParticle(x, y, radius, intensity = 1) {
+function spawnFlameParticle(x, y, radius, intensity = 1, oval = null) {
   if (flames.length >= MAX_FLAMES) return;
-  // Cluster bias toward the center plus scattered liquid tendrils.
-  const angle = rand(0, TAU);
-  const dist = Math.pow(Math.random(), 0.75) * radius * 0.92;
-  const px = x + Math.cos(angle) * dist;
-  const py = y + Math.sin(angle) * dist * 0.6; // isometric street squash
+  let px;
+  let py;
+  if (oval) {
+    // Cluster bias inside the current rotated oval footprint.
+    const { along, cross, angle } = fireBaseRadii(oval);
+    const angleRandom = rand(0, TAU);
+    const dist = Math.pow(Math.random(), 0.75) * 0.92;
+    const localX = Math.cos(angleRandom) * along * dist;
+    const localY = Math.sin(angleRandom) * cross * dist;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    px = oval.x + localX * cos - localY * sin;
+    py = oval.y + localX * sin + localY * cos;
+  } else {
+    // Cluster bias toward the center plus scattered liquid tendrils.
+    const angle = rand(0, TAU);
+    const dist = Math.pow(Math.random(), 0.75) * radius * 0.92;
+    px = x + Math.cos(angle) * dist;
+    py = y + Math.sin(angle) * dist * 0.6; // isometric street squash
+  }
 
   flames.push({
     x: px,
@@ -174,7 +203,8 @@ export function predictMolotovThrow(unit, tx, ty) {
     y1: unit.y,
     x2: impactX,
     y2: impactY,
-    flightTime: MOLOTOV.flightTime,
+    primeTime: MOLOTOV.primeTime,
+    flightTime: molotovFlightTime(Math.hypot(impactX - unit.x, impactY - unit.y)),
     faction: unit.faction,
   });
 }
@@ -203,6 +233,10 @@ export function updateFireFx(dt) {
 
   for (let i = bottles.length - 1; i >= 0; i--) {
     const b = bottles[i];
+    if (b.delay > 0) {
+      b.delay = Math.max(0, b.delay - dt);
+      continue;
+    }
     b.life -= dt;
     if (b.life <= 0) bottles.splice(i, 1);
   }
@@ -262,24 +296,26 @@ export function updateFireFx(dt) {
       if (fire.delay > 0) continue;
       const lifeRatio = fire.duration > 0 ? Math.min(1, fire.remaining / fire.duration) : 1;
       const intensity = 0.55 + lifeRatio * 0.45;
+      const radii = fireBaseRadii(fire);
+      const spread = Math.max(radii.along, radii.cross);
 
       // Several overlapping flame tongues per puddle.
       const count = lifeRatio > 0.25 ? 4 : 2;
       for (let c = 0; c < count; c++) {
-        spawnFlameParticle(fire.x, fire.y, fire.radius, intensity);
+        spawnFlameParticle(fire.x, fire.y, 0, intensity, fire);
       }
 
       if (Math.random() < 0.75) {
         pushEmber(
-          fire.x + rand(-1, 1) * fire.radius * 0.7,
-          fire.y + rand(-1, 1) * fire.radius * 0.4,
+          fire.x + rand(-1, 1) * spread * 0.7,
+          fire.y + rand(-1, 1) * spread * 0.4,
           intensity
         );
       }
       if (Math.random() < 0.28 && smoke.length < MAX_SMOKE) {
         smoke.push({
-          x: fire.x + rand(-fire.radius * 0.5, fire.radius * 0.5),
-          y: fire.y + rand(-fire.radius * 0.3, fire.radius * 0.3) - 10,
+          x: fire.x + rand(-spread * 0.5, spread * 0.5),
+          y: fire.y + rand(-spread * 0.3, spread * 0.3) - 10,
           vx: rand(-8, 8),
           vy: rand(-26, -12),
           radius: rand(12, 22),
@@ -310,16 +346,27 @@ export function drawFireGround(ctx) {
     if (fire.delay > 0) continue;
     const life = fire.duration > 0 ? Math.min(1, fire.remaining / fire.duration) : 1;
     const flicker = 0.92 + Math.sin(elapsed * 18 + i * 3) * 0.08;
+    const base = fireBaseRadii(fire);
+    const surface = fireSurfaceRadii(fire);
+    const along = base.along;
+    const cross = base.cross;
+    const angle = base.angle;
+    if (along <= 0 || cross <= 0) continue;
 
     ctx.save();
-    // 1. Irregular multi-lobe scorch/fuel splatter.
+    ctx.translate(fire.x, fire.y);
+    ctx.rotate(angle);
+
+    // 1. Irregular multi-lobe scorch/fuel splatter inside the directional oval.
     const lobes = 7;
+    const lobePoints = [];
     for (let l = 0; l < lobes; l++) {
       const seedAngle = (l / lobes) * TAU + ((fire.id * 1.7 + l * 2.3) % TAU);
-      const dist = l === 0 ? 0 : fire.radius * (0.28 + ((fire.id + l * 19) % 10) * 0.032);
-      const lx = fire.x + Math.cos(seedAngle) * dist;
-      const ly = fire.y + Math.sin(seedAngle) * dist * 0.6;
-      const lRad = fire.radius * (l === 0 ? 0.85 : 0.48);
+      const dist = l === 0 ? 0 : 0.28 + ((fire.id + l * 19) % 10) * 0.032;
+      const lx = Math.cos(seedAngle) * along * dist;
+      const ly = Math.sin(seedAngle) * cross * dist;
+      const lRad = Math.max(along, cross) * (l === 0 ? 0.85 : 0.48);
+      lobePoints.push({ lx, ly, l });
 
       ctx.drawImage(
         scorchSprite,
@@ -330,38 +377,46 @@ export function drawFireGround(ctx) {
       );
     }
 
-    // 2. Additive glowing fuel veins on the pavement.
-    ctx.globalCompositeOperation = 'lighter';
-    const glow = ctx.createRadialGradient(
-      fire.x,
-      fire.y,
-      fire.radius * 0.05,
-      fire.x,
-      fire.y,
-      fire.radius * 0.95
-    );
-    glow.addColorStop(0, `rgba(255, 190, 70, ${0.42 * life * flicker})`);
-    glow.addColorStop(0.45, `rgba(234, 88, 12, ${0.26 * life * flicker})`);
-    glow.addColorStop(1, 'rgba(127, 29, 29, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.ellipse(fire.x, fire.y, fire.radius * 0.95, fire.radius * 0.58, 0, 0, TAU);
-    ctx.fill();
+    // 2. Warm fuel lobes instead of one flat ellipse: overlapping soft blotches
+    //    keep the edge irregular and let the asphalt show through.
+    ctx.globalCompositeOperation = 'screen';
+    const spread = Math.max(along, cross);
+    for (const { lx, ly, l } of lobePoints) {
+      const size = spread * (l === 0 ? 0.9 : 0.46);
+      ctx.globalAlpha = (0.12 + (l % 3) * 0.02) * life * flicker;
+      ctx.drawImage(fuelGlowSprite, lx - size, ly - size, size * 2, size * 2);
+    }
+
+    // 3. Extra flame surface pulsing 50% → 100% → 50% inside the base oval.
+    const surfaceRatio = along > 0 ? surface.along / along : 1;
+    const surfaceSpread = Math.max(surface.along, surface.cross);
+    for (const { lx, ly, l } of lobePoints) {
+      const sx = lx * surfaceRatio;
+      const sy = ly * surfaceRatio;
+      const size = surfaceSpread * (l === 0 ? 0.85 : 0.42);
+      ctx.globalAlpha = (0.08 + (l % 2) * 0.02) * life * flicker * (0.35 + surfaceRatio * 0.65);
+      ctx.drawImage(fuelGlowSprite, sx - size, sy - size, size * 2, size * 2);
+    }
     ctx.restore();
   }
 }
 
 /** Overlay layer: bottles, smoke, additive flames, shards and glowing embers. */
 export function drawFireOverlay(ctx) {
-  // Bottles in flight.
+  // Bottles in flight; a short prime keeps the bottle in hand before the arc.
   for (let i = 0; i < bottles.length; i++) {
     const b = bottles[i];
-    const t = 1 - Math.max(0, b.life / b.maxLife);
-    const x = b.x1 + (b.x2 - b.x1) * t;
-    const y = b.y1 + (b.y2 - b.y1) * t - Math.sin(t * Math.PI) * 78;
+    const priming = b.delay > 0;
+    const t = priming ? 0 : 1 - Math.max(0, b.life / b.maxLife);
+    const x = priming ? b.x1 : b.x1 + (b.x2 - b.x1) * t;
+    const y = priming ? b.y1 - 12 : b.y1 + (b.y2 - b.y1) * t - Math.sin(t * Math.PI) * 78;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(t * 7);
+    if (priming) {
+      ctx.rotate(Math.sin(elapsed * 8 + i) * 0.16);
+    } else {
+      ctx.rotate(t * 7);
+    }
     ctx.fillStyle = '#d4d4d8';
     ctx.fillRect(-2.4, -6, 4.8, 11);
     ctx.fillStyle = '#166534';
@@ -440,13 +495,16 @@ export function drawFireLight(ctx, camLeft, camTop) {
     const flicker = 0.94 + Math.sin(elapsed * 22 + i * 5) * 0.06;
     const sx = fire.x - camLeft;
     const sy = fire.y - camTop;
-    const gradient = ctx.createRadialGradient(sx, sy, 4, sx, sy, fire.radius * 1.6);
+    const radii = fireBaseRadii(fire);
+    const glowRadius = Math.max(radii.along, radii.cross) * 1.6;
+    if (glowRadius <= 0) continue;
+    const gradient = ctx.createRadialGradient(sx, sy, 4, sx, sy, glowRadius);
     gradient.addColorStop(0, `rgba(255, 200, 80, ${baseAlpha * flicker})`);
     gradient.addColorStop(0.45, `rgba(249, 115, 22, ${baseAlpha * 0.55 * flicker})`);
     gradient.addColorStop(1, 'rgba(239, 68, 68, 0)');
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.arc(sx, sy, fire.radius * 1.6, 0, TAU);
+    ctx.arc(sx, sy, glowRadius, 0, TAU);
     ctx.fill();
   }
   ctx.restore();
@@ -482,16 +540,17 @@ export function drawMolotovAim(ctx, boss) {
   );
   ctx.stroke();
 
+  const angle = Math.atan2(impact.y - boss.y, impact.x - boss.x);
   ctx.setLineDash([5, 5]);
   ctx.strokeStyle = impact.water ? 'rgba(148, 163, 184, 0.85)' : 'rgba(251, 146, 60, 0.9)';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(impact.x, impact.y, MOLOTOV.radius, 0, TAU);
+  ctx.ellipse(impact.x, impact.y, MOLOTOV.directionalRadius, MOLOTOV.radius, angle, 0, TAU);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = impact.water ? 'rgba(148, 163, 184, 0.09)' : 'rgba(249, 115, 22, 0.12)';
   ctx.beginPath();
-  ctx.arc(impact.x, impact.y, MOLOTOV.radius, 0, TAU);
+  ctx.ellipse(impact.x, impact.y, MOLOTOV.directionalRadius, MOLOTOV.radius, angle, 0, TAU);
   ctx.fill();
   ctx.restore();
 }

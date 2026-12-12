@@ -370,20 +370,38 @@ test('commands: ammo reserves cap at 20 pistol and 10 MP9 magazines', () => {
   });
 });
 
-test('commands: BUY_GLOCK arms an unarmed boss before MP9', () => {
+test('commands: MP9 can be bought without the Glock while ammo still needs a gun', () => {
   withCommandState(
     {
-      treasuries: { [Faction.PLAYER]: COST_BOSS_GLOCK },
-      player: makePlayer({ weapon: 'none', pistolOwned: false, ammo: 0, spareMags: 0, pistolMags: 0 }),
+      treasuries: { [Faction.PLAYER]: COST_BOSS_MP9 + COST_BOSS_GLOCK },
+      player: makePlayer({
+        weapon: 'none',
+        pistolOwned: false,
+        mp9Owned: false,
+        ammo: 0,
+        spareMags: 0,
+        pistolMags: 0,
+      }),
     },
     () => {
       assertEqual(state.player.pistolOwned, false);
-      assertEqual(dispatchCommand(Faction.PLAYER, { cmd: 'BUY_MP9' }), true, 'handled as a no-op');
-      assertEqual(state.player.pistolOwned, false, 'MP9 requires the Glock');
-      assertEqual(state.player.weapon, 'none');
+      assertEqual(dispatchCommand(Faction.PLAYER, { cmd: 'BUY_AMMO' }), true, 'handled as a no-op');
+      assertEqual(state.player.pistolMags, 0, 'no ammo without a gun');
+      assertEqual(state.player.mp9Mags, 0, 'no MP9 ammo without a gun');
+      assertEqual(
+        state.treasuries[Faction.PLAYER],
+        COST_BOSS_MP9 + COST_BOSS_GLOCK,
+        'no charge when there is no gun to arm'
+      );
+      assertEqual(dispatchCommand(Faction.PLAYER, { cmd: 'BUY_MP9' }), true);
+      assertEqual(state.player.mp9Owned, true);
+      assertEqual(state.player.pistolOwned, false, 'MP9 no longer requires the Glock');
+      assertEqual(state.player.weapon, 'mp9');
+      assertEqual(state.player.ammo, MP9.magazine, 'MP9 arrives loaded');
+      assertEqual(state.treasuries[Faction.PLAYER], COST_BOSS_GLOCK);
       assertEqual(dispatchCommand(Faction.PLAYER, { cmd: 'BUY_GLOCK' }), true);
-      assertEqual(state.player.weapon, 'pistol');
       assertEqual(state.player.pistolOwned, true);
+      assertEqual(state.player.weapon, 'pistol');
       assertEqual(state.player.ammo, PISTOL.magazine, 'Glock arrives loaded');
       assertEqual(state.treasuries[Faction.PLAYER], 0);
     }

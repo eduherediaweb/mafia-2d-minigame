@@ -39,16 +39,22 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] Select 25×25: the preview and match summary show 625 neighborhoods, 463/132/66 caps
   and a 661 crew cap; the HUD shows current turf support (`Crew: 4/4 (cap 661)` at one block)
   and the crew panel shows `Turf support: 4 crew`.
-- [ ] Safehouses: the HQ shows an ivory radar border, a house glyph and a `$X/hr · Safehouse` label; Crew Management shows `1/1` and the turf-scaled upkeep. Capture a secure turf, stand the Boss there, press **C**: the button shows `2×` that turf's income, the status switches to `Safehouse (building)`, the dashed radar border appears, and after 3 ticks it becomes active. Only active Safehouses spawn recruits. Capturing a Safehouse block should take 4× as long as a normal block.
+- [ ] Safehouses: the HQ shows an ivory radar border, a house glyph and a `$X/hr · Safehouse` label; Crew Management shows `1/1` and the turf-scaled upkeep. The build button carries a **C** key badge and reads `Build · $X`; its status line is blue when built, green when ready, red when blocked and yellow while building. Capture a secure turf, stand the Boss there, press **C**: the status switches to construction and, after 3 ticks, the Safehouse becomes active. Only active Safehouses spawn recruits. Capturing a Safehouse block should take 4× as long as a normal block.
 - [ ] Lose every active Safehouse: Crew Management warns `Recruitment halted`, the event feed reports the loss, and the local faction gets a toast. Existing units still follow Expand/Defend; no new recruits spawn.
 - [ ] Move: WASD + right-click-to-move + minimap right-click.
 - [ ] Single-player setup has a Boss Name defaulting to `Player`; the label reads `Boss <Player> (American Mafia)`.
+- [ ] New Game routing: from a single-player match, New Game opens **Single Player**; after a
+  host match it opens **Host Multiplayer**; after a guest match it opens **Join Multiplayer**.
+  Tutorial **Back to Field Manual** still opens the Field Manual; **Exit tutorial** opens
+  Single Player.
 - [ ] Single-player setup -> **Spectate an AI-only match**: no human boss spawns, the spectator
   banner shows, the action bar/management panel hide, WASD/arrows and minimap right-click pan
-  the camera, and gameplay commands do nothing.
+  the camera, gameplay commands do nothing, and no aim guide/range ring/crosshair is drawn
+  around any Boss.
 - [ ] Spectator: click a leaderboard row to follow that Boss; the row highlights with 🎥, the
   top bar/treasury/orders switch to that faction, WASD/right-click releases the lock, and the
-  speed pill cycles 1×/2×/4× (multiplayer forces 1× and hides it).
+  speed pill cycles 1×/2×/4× (multiplayer forces 1× and hides it). Live-feed rows pan the
+  camera only while spectating; in a normal match they have no pan tooltip and do nothing.
 - [ ] Landmarks: at least one Armory, Precinct, Casino and Bank exist away from the four HQ
   corners; map pills read `Armory/Casino/Bank/Precinct $X/hr`, radar shows tinted glyphs, and
   the legend matches.
@@ -79,22 +85,29 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] While moving, right-click a new street point: the boss immediately switches to the new target.
 - [ ] Attack with LMB or Space; the knife and gun buttons are merged into one active-weapon button.
 - [ ] Left-click gun fires (tracer + accuracy label); R reloads early.
-- [ ] Glock: bosses start with the knife; B → 3 buys the Glock for $1,000, equips it, then
-  B → 2 buys 20 rounds and starts a reload. Underbosses already carry it.
-- [ ] MP9: B → 4 after the Glock ($4,000), auto-equips, E cycles knife/Glock/MP9, holding LMB
-  auto-fires at 0.1s, 600-700px shows 30% chance, reloads in 4s, non-boss ranks cannot buy it.
-  Glock and MP9 arrive with one loaded magazine.
-- [ ] Molotov: B → 5 at your HQ buys one bottle for $100; the toast confirms the unlock,
-  E cycles knife → Molotov, the action bar shows `1/4`, and the landing circle + arc appear.
-  LMB throws; after the 1 s flight a 100 px fire burns for 7 s. Units inside take 12 damage
-  every 0.5 s with armor unchanged, and leaving refreshes a 4 s burn. A second bottle on the
-  same tile does not double the tick. Rain halves the fire, water douses the bottle, and a
-  building stops it mid-arc. Friendly units and the Boss burn too. Bottle cap is 4 and the
-  slot stays at 0 bottles (`NO BOTTLES`).
+- [ ] Glock: bosses start with the knife; B → 1 buys the Glock for $1,000, equips it, then
+  B → 3 buys 20 rounds and starts a reload. Underbosses already carry it.
+- [ ] MP9: B → 2 buys the MP9 for $4,000 with no Glock required, auto-equips, E cycles
+  knife/Glock/MP9, holding LMB auto-fires at 0.1s, 600-700px shows 30% chance, reloads in 4s,
+  non-boss ranks cannot buy it. Glock and MP9 arrive with one loaded magazine.
+- [ ] Molotov: Y or B → 4 at your HQ buys one bottle for $50; the toast confirms the unlock,
+  E cycles knife → Molotov, the action bar shows `1/3`, and the landing preview is an oval
+  aligned with the throw line. LMB primes for 0.5s, then the bottle flies 0.4–1.2s by distance.
+  After landing, the 120+75px damaging oval stays full size for 12s while an extra flame
+  surface expands over 2s, holds, then shrinks back to 50% over the final 2s. Units inside take
+  11 damage every 0.4s with armor unchanged, and leaving
+  refreshes a 5s burn at 3 damage every 0.4s. A second bottle on the same tile does not double
+  the tick. While inside or burning, ranged miss chance is multiplied by 1.5. Rain halves the
+  fire and burn, water douses the bottle, and a building stops it mid-arc. Friendly units and
+  the Boss burn too. Bottle cap is 3, the shop allows 3 buys per economy tick, and a fourth
+  attempt shows `NEXT TICK` until the next tick; the slot stays at 0 bottles (`NO BOTTLES`).
 - [ ] Reload then E to the knife: the reload keeps running, completes, and the gun has a full
   magazine and one fewer spare when switched back.
-- [ ] Ammo: B → 2 fills the active gun (2 Glock mags or 1 MP9 mag); with the knife out it fills
-  the best owned gun; caps 20/10 and no cash is spent when full.
+- [ ] Ammo: B → 3 fills the active gun (2 Glock mags or 1 MP9 mag); with the knife out it fills
+  the best owned gun; caps 20/10 and no cash is spent when full. With no gun owned the row
+  shows `NO GUN`, stays disabled and charges nothing.
+- [ ] Buy menu order is Glock, MP9, ammo, Molotov, armor; B → 1/2/3/4/5 match that order, and
+  ammo/Molotov/armor also show their T/Y/Q quick keys. Q and Y buy directly; T fills the active gun.
 - [ ] Shop opens only at your own active Safehouse, Armory or Precinct; Casinos, Banks and plain owned turf stay locked. Purchases keep it open, B or any other key closes. An AI boss that needs gear walks to the nearest owned shop.
 - [ ] Capture one block (progress bar → tint change).
 - [ ] One economy tick fires (hour advances, gross income, upkeep, crew corruption and turf admin applied).
@@ -145,7 +158,7 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] Slot toggles (human/AI) sync to the guest; guest settings summary matches host.
 - [ ] Launch; both bosses move; guest slash/shoot works through host simulation.
 - [ ] Guest recruit toggle/caps reach the host (auto-recruit respects them).
-- [ ] Guest buys a molotov (B → 5), E equips it, and LMB throws: the guest sees the toss
+- [ ] Guest buys a molotov (B → 4), E equips it, and LMB throws: the guest sees the toss
   immediately, the host-authoritative puddle appears for both peers, and the fire/burn
   damage and armor bypass match the host's HP.
 - [ ] Host tab hidden/backgrounded → guest still receives snapshots and movement continues.
@@ -217,8 +230,8 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
   background reload survives switching to the knife.
 - [ ] The boss visibly holds the knife in the right hand when the knife is active; the
   arm and blade swing through the arc on slash and the knife is visible for every rank.
-- [ ] Armor: Q or B → 1 buys 600 armor ($2,000), absorbs damage, 3-tick cooldown, HUD shows.
-- [ ] Ammo quick key: T buys 20 rounds for the active gun (or the best owned gun with the knife out), same as B → 2.
+- [ ] Armor: Q or B → 5 buys 600 armor ($2,000), absorbs damage, 3-tick cooldown, HUD shows.
+- [ ] Ammo quick key: T buys 20 rounds for the active gun (or the best owned gun with the knife out), same as B → 3. Y quick-buys a molotov bottle, same as B → 4.
 - [ ] Rival AI bosses buy Glock first then ammo/MP9, buy armor, use gun/slash, capture blocks,
   recruit crew. Underbosses fire while backing off toward their 170–380 px band and never knife;
   bosses fire at point blank and only knife when dry or the shot is blocked; shooters hold fire

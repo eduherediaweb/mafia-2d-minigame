@@ -349,11 +349,13 @@ export function createGuestController(deps) {
         y: f[2],
         startX: f[1],
         startY: f[2],
-        radius: f[3],
-        remaining: f[4],
-        delay: f[5],
-        duration: f[4],
-        faction: f[6],
+        angle: f[3],
+        radius: f[4],
+        directionalRadius: f[5],
+        duration: f[6],
+        remaining: f[7],
+        delay: f[8],
+        faction: f[9],
       }));
     }
 

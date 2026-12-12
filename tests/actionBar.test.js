@@ -16,6 +16,7 @@ const STATE_KEYS = [
   'factionTactics',
   'isSpectating',
   'spectateFollowFaction',
+  'matchStats',
 ];
 
 function withActionState(opts, fn) {
@@ -45,6 +46,7 @@ function withActionState(opts, fn) {
   };
   state.isSpectating = Boolean(opts.isSpectating);
   state.spectateFollowFaction = opts.spectateFollowFaction ?? null;
+  state.matchStats = opts.matchStats ? { ...opts.matchStats } : { ticksElapsed: 0 };
   state.player = {
     faction: Faction.PLAYER,
     rank: UnitRank.BOSS,
@@ -69,6 +71,8 @@ function withActionState(opts, fn) {
     molotovOwned: opts.molotovOwned ?? false,
     bottles: opts.bottles ?? 0,
     molotovCooldown: opts.molotovCooldown ?? 0,
+    molotovBuysThisTick: opts.molotovBuysThisTick ?? 0,
+    molotovRestockTick: opts.molotovRestockTick ?? 0,
   };
   try {
     return fn();
@@ -193,9 +197,9 @@ test('action bar: ammo shop shows 20-round bundles and hits the reserve caps', (
   });
 });
 
-test('action bar: a knife-only boss shows the knife and locks the MP9 behind the Glock', () => {
+test('action bar: a knife-only boss shows the knife and can buy the MP9 without the Glock', () => {
   withActionState(
-    { cash: 1000, weapon: 'knife', pistolOwned: false, mp9Owned: false, ammo: 0, spareMags: 0, pistolMags: 0 },
+    { cash: 4000, weapon: 'knife', pistolOwned: false, mp9Owned: false, ammo: 0, spareMags: 0, pistolMags: 0 },
     () => {
       updateActionBar();
       assertEqual($('action-label-weapon').textContent, 'Knife');
@@ -205,8 +209,9 @@ test('action bar: a knife-only boss shows the knife and locks the MP9 behind the
       assert(!$('btn-weapon').classList.contains('is-disabled'), 'knife can attack');
       assert(!$('btn-buy-glock').classList.contains('is-disabled'), 'Glock affordable');
       assertEqual($('btn-buy-glock').dataset.state, 'affordable');
-      assert($('btn-buy-mp9').classList.contains('is-disabled'), 'MP9 locked');
-      assertEqual($('action-status-mp9').textContent, 'LOCKED');
+      assert(!$('btn-buy-mp9').classList.contains('is-disabled'), 'MP9 buyable without the Glock');
+      assertEqual($('btn-buy-mp9').dataset.state, 'affordable');
+      assertEqual($('action-status-mp9').textContent, '$4,000');
       assert($('btn-buy-ammo').classList.contains('is-disabled'), 'no ammo without a gun');
       assertEqual($('action-status-ammo').textContent, 'NO GUN');
     }
@@ -372,7 +377,7 @@ test('action bar: molotov shows bottles, blocks at zero and prices refills', () 
       assert($('mags-weapon').classList.contains('hidden'), 'no magazine display');
       assert(!$('btn-weapon').classList.contains('is-disabled'), 'throw ready');
       assertEqual($('btn-buy-molotov').dataset.state, 'affordable');
-      assertEqual($('action-status-molotov').textContent, '$100');
+      assertEqual($('action-status-molotov').textContent, '$50');
     }
   );
   withActionState(
@@ -400,7 +405,7 @@ test('action bar: molotov shows bottles, blocks at zero and prices refills', () 
     }
   );
   withActionState(
-    { cash: 500, weapon: 'molotov', molotovOwned: true, bottles: 4, pistolOwned: false },
+    { cash: 500, weapon: 'molotov', molotovOwned: true, bottles: 3, pistolOwned: false },
     () => {
       updateActionBar();
       assertEqual($('btn-buy-molotov').dataset.state, 'full');
@@ -408,4 +413,28 @@ test('action bar: molotov shows bottles, blocks at zero and prices refills', () 
       assert($('btn-buy-molotov').classList.contains('is-disabled'), 'bottle cap blocks purchase');
     }
   );
+});
+
+test('action bar: molotov purchase allowance restocks each economy tick', () => {
+  const base = {
+    cash: 500,
+    weapon: 'molotov',
+    molotovOwned: true,
+    bottles: 1,
+    pistolOwned: false,
+    molotovBuysThisTick: 3,
+    molotovRestockTick: 2,
+  };
+  withActionState({ ...base, matchStats: { ticksElapsed: 2 } }, () => {
+    updateActionBar();
+    assert($('btn-buy-molotov').classList.contains('is-disabled'), 'tick allowance blocks purchase');
+    assertEqual($('btn-buy-molotov').dataset.state, 'restock');
+    assertEqual($('action-status-molotov').textContent, 'NEXT TICK');
+  });
+  withActionState({ ...base, matchStats: { ticksElapsed: 3 } }, () => {
+    updateActionBar();
+    assert(!$('btn-buy-molotov').classList.contains('is-disabled'), 'new tick restocks allowance');
+    assertEqual($('btn-buy-molotov').dataset.state, 'affordable');
+    assertEqual($('action-status-molotov').textContent, '$50');
+  });
 });

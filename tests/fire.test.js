@@ -13,7 +13,13 @@ import {
 } from '../src/sim/combat.js';
 import {
   findFireEscapePoint,
+  fireContainsPoint,
+  fireBaseRadii,
+  fireSurfaceRadii,
+  fireSurfaceScale,
   isUnitInFire,
+  molotovFlightTime,
+  molotovThrowDelay,
   throwMolotov,
   tickFires,
   traceMolotovImpact,
@@ -36,6 +42,7 @@ const STATE_KEYS = [
   'currentGridSize',
   'tickDuration',
   'policeRaids',
+  'matchStats',
 ];
 
 function makeWorld(options = {}) {
@@ -115,6 +122,7 @@ function withFireState(options, fn) {
   state.currentGridSize = 15;
   state.tickDuration = 15;
   state.policeRaids = {};
+  state.matchStats = { ticksElapsed: Number(options.ticksElapsed) || 0 };
   try {
     return fn();
   } finally {
@@ -139,10 +147,12 @@ test('fire: throw consumes a bottle, starts cooldown and seeds a delayed puddle'
       assertEqual(boss.molotovCooldown, MOLOTOV.throwCooldown);
       assertEqual(boss.attackCooldown, 0, 'throwing does not lock the gun');
       assertEqual(state.fires.length, 1);
-      assertEqual(state.fires[0].delay, MOLOTOV.flightTime);
+      assertEqual(state.fires[0].delay, molotovThrowDelay(Math.hypot(200, 0)));
       assertEqual(events.length, 1);
       assertEqual(events[0].isPlayer, true);
       assertEqual(events[0].water, false);
+      assertEqual(events[0].primeTime, MOLOTOV.primeTime);
+      assertClose(events[0].flightTime, molotovFlightTime(200));
     } finally {
       unsubscribe();
     }
@@ -154,13 +164,54 @@ test('fire: a bottle cannot be thrown with no bottles, wrong weapon or during co
     const boss = state.player;
     boss.bottles = 0;
     assertEqual(throwMolotov(boss, 300, 100), false, 'empty');
-    boss.bottles = 4;
+    boss.bottles = MOLOTOV.maxBottles;
     boss.weapon = 'pistol';
     assertEqual(throwMolotov(boss, 300, 100), false, 'gun out');
     boss.weapon = 'molotov';
     boss.molotovCooldown = 1;
     assertEqual(throwMolotov(boss, 300, 100), false, 'cooldown');
     assertEqual(state.fires.length, 0);
+  });
+});
+
+test('fire: flight time scales linearly with distance and adds ignition prime', () => {
+  assertClose(molotovFlightTime(0), MOLOTOV.minFlightTime);
+  assertClose(
+    molotovFlightTime(MOLOTOV.throwRange / 2),
+    (MOLOTOV.minFlightTime + MOLOTOV.maxFlightTime) / 2
+  );
+  assertClose(molotovFlightTime(MOLOTOV.throwRange), MOLOTOV.maxFlightTime);
+  assertClose(molotovFlightTime(MOLOTOV.throwRange * 2), MOLOTOV.maxFlightTime);
+  assertClose(
+    molotovThrowDelay(MOLOTOV.throwRange),
+    MOLOTOV.primeTime + MOLOTOV.maxFlightTime
+  );
+});
+
+test('fire: the damaging oval is constant while an extra surface pulses inside it', () => {
+  withFireState({}, () => {
+    const boss = state.player;
+    throwMolotov(boss, 300, 100);
+    const fire = state.fires[0];
+    fire.delay = 0;
+    fire.remaining = fire.duration;
+
+    const base = fireBaseRadii(fire);
+    const startSurface = fireSurfaceRadii(fire);
+    assertClose(fireSurfaceScale(fire), MOLOTOV.minScale);
+    assertClose(base.along, MOLOTOV.directionalRadius);
+    assertClose(base.cross, MOLOTOV.radius);
+    assertClose(startSurface.along, MOLOTOV.directionalRadius * MOLOTOV.minScale);
+    assertClose(startSurface.cross, MOLOTOV.radius * MOLOTOV.minScale);
+    assert(fireContainsPoint(fire, fire.x + base.along * 0.95, fire.y), 'base edge burns at start');
+    assert(!fireContainsPoint(fire, fire.x, fire.y + base.cross * 1.01));
+
+    fire.remaining = fire.duration - MOLOTOV.expandTime;
+    assertClose(fireSurfaceScale(fire), 1);
+
+    fire.remaining = 0;
+    assertClose(fireSurfaceScale(fire), MOLOTOV.minScale);
+    assert(fireContainsPoint(fire, fire.x + base.along * 0.95, fire.y), 'base edge still burns at expiry');
   });
 });
 
@@ -178,11 +229,14 @@ test('fire: damage starts after the flight delay, ignores armor and refreshes bu
     });
     state.npcs = [target];
     throwMolotov(boss, 200, 100);
+    const delay = state.fires[0].delay;
 
-    tickFires(0.5);
+    tickFires(delay - 0.02);
     assertEqual(target.hp, target.maxHp, 'no damage mid-flight');
-    tickFires(0.6);
+    state.fireTickTimer = MOLOTOV.tickInterval;
+    tickFires(0.05);
     assertEqual(state.fires[0].delay, 0);
+    tickFires(MOLOTOV.tickInterval);
     assertEqual(target.hp, target.maxHp - MOLOTOV.damagePerTick, 'first landed tick hurts');
     assertEqual(target.armor, MAX_BOSS_ARMOR, 'fire ignores armor');
     assertClose(target.burnTimer, MOLOTOV.burnDuration);
@@ -204,15 +258,15 @@ test('fire: leaving a puddle applies the lingering burn, then it expires', () =>
     state.npcs = [target];
     throwMolotov(boss, 200, 100);
     activateFire();
-    tickFires(0.5);
+    tickFires(MOLOTOV.tickInterval);
     assertEqual(target.burnTimer, MOLOTOV.burnDuration);
 
     target.x = 600;
     const before = target.hp;
-    tickFires(0.5);
+    tickFires(MOLOTOV.tickInterval);
     assertEqual(target.hp, before - MOLOTOV.burnDamagePerTick, 'burn tick outside');
 
-    tickFires(MOLOTOV.burnDuration + 0.5);
+    tickFires(MOLOTOV.burnDuration + MOLOTOV.tickInterval);
     assertEqual(target.burnTimer, 0);
     const afterBurn = target.hp;
     tickFires(1);
@@ -237,7 +291,7 @@ test('fire: friendly fire burns the thrower and same-faction crew', () => {
     boss.y = 100;
     throwMolotov(boss, 200, 100);
     activateFire();
-    tickFires(0.5);
+    tickFires(MOLOTOV.tickInterval);
     assertEqual(ally.hp, ally.maxHp - MOLOTOV.damagePerTick);
     assertEqual(boss.hp, boss.maxHp - MOLOTOV.damagePerTick);
   });
@@ -261,7 +315,7 @@ test('fire: overlapping puddles never stack damage', () => {
     throwMolotov(boss, 210, 100);
     assertEqual(state.fires.length, 2);
     activateFire();
-    tickFires(0.5);
+    tickFires(MOLOTOV.tickInterval);
     assertEqual(target.hp, target.maxHp - MOLOTOV.damagePerTick, 'one tick only');
   });
 });
@@ -282,7 +336,7 @@ test('fire: rain halves the puddle and burn duration', () => {
     throwMolotov(boss, 200, 100);
     assertClose(state.fires[0].duration, MOLOTOV.duration * MOLOTOV.rainDurationMultiplier);
     activateFire();
-    tickFires(0.5);
+    tickFires(MOLOTOV.tickInterval);
     assertClose(target.burnTimer, MOLOTOV.burnDuration * MOLOTOV.rainBurnMultiplier);
   });
 });
@@ -332,13 +386,14 @@ test('fire: AI escape point leaves the puddle and is walkable', () => {
     assert(isUnitInFire(npc), 'npc is standing in fire');
     const escape = findFireEscapePoint(npc);
     assert(escape, 'escape point found');
-    const dx = escape.x - state.fires[0].x;
-    const dy = escape.y - state.fires[0].y;
-    assert(Math.hypot(dx, dy) > state.fires[0].radius, 'escape point is outside the radius');
+    assert(
+      !fireContainsPoint(state.fires[0], escape.x, escape.y),
+      'escape point is outside the current oval'
+    );
   });
 });
 
-test('fire: bottles cost $100 each, cap at 4, and the first one adds the weapon slot', () => {
+test('fire: bottles cost $50 each, cap at 3, and the first one adds the weapon slot', () => {
   withFireState({}, () => {
     const boss = state.player;
     boss.bottles = 0;
@@ -347,7 +402,7 @@ test('fire: bottles cost $100 each, cap at 4, and the first one adds the weapon 
     assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), true);
     assertEqual(boss.bottles, 1);
     assertEqual(boss.molotovOwned, true);
-    assertEqual(state.treasuries[Faction.PLAYER], 900);
+    assertEqual(state.treasuries[Faction.PLAYER], 950);
     assert(getOwnedBossWeapons(boss).includes('molotov'), 'slot appears');
 
     for (let i = 0; i < 5; i++) executeBuyMolotovForFaction(Faction.PLAYER);
@@ -378,6 +433,31 @@ test('fire: the Armory makes bottles free and the E cycle reaches the molotov', 
   });
 });
 
+test('fire: molotov restocks three purchases every economy tick', () => {
+  withFireState({}, () => {
+    const boss = state.player;
+    boss.bottles = 0;
+    boss.molotovOwned = false;
+    boss.weapon = 'knife';
+    state.treasuries[Faction.PLAYER] = 1000;
+
+    assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), true);
+    assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), true);
+    assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), true);
+    assertEqual(boss.bottles, 3);
+    assertEqual(boss.molotovBuysThisTick, 3);
+
+    boss.bottles = 0;
+    assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), false, 'no fourth buy this tick');
+    assertEqual(boss.bottles, 0);
+
+    state.matchStats.ticksElapsed = 1;
+    assertEqual(executeBuyMolotovForFaction(Faction.PLAYER), true, 'new tick restocks');
+    assertEqual(boss.bottles, 1);
+    assertEqual(boss.molotovBuysThisTick, 1);
+  });
+});
+
 test('fire: an AI boss buys bottles after the MP9, up to its two-bottle target', () => {
   withFireState({ world: { chunkFaction: Faction.RIVAL_1 } }, () => {
     const npcBoss = makeBoss({
@@ -399,7 +479,7 @@ test('fire: an AI boss buys bottles after the MP9, up to its two-bottle target',
     assertEqual(tryBuyNpcBossEquipment(npcBoss), true);
     assertEqual(npcBoss.molotovOwned, true);
     assertEqual(npcBoss.bottles, 1);
-    assertEqual(state.treasuries[Faction.RIVAL_1], 2900);
+    assertEqual(state.treasuries[Faction.RIVAL_1], 2950);
 
     assertEqual(tryBuyNpcBossEquipment(npcBoss), true);
     assertEqual(npcBoss.bottles, 2);

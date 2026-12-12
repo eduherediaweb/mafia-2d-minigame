@@ -26,12 +26,13 @@ architecture, release plan and contribution rules.
 | LMB / Space or weapon button | Attack with the active weapon; hold LMB with the MP9 for automatic fire |
 | E | Cycle knife → Glock 19 → MP9 → Molotov → knife (owned weapons only) |
 | C (on owned turf) | Build a Safehouse (2× turf income, 3 ticks, 15%/tick upkeep) |
-| B or Buy button | Open the shop at your Safehouse, Armory or Precinct (1 armor · 2 ammo · 3 Glock 19 · 4 MP9 · 5 Molotov) |
-| 1 / 2 / 3 / 4 / 5 (shop open) | Buy armor / 20 rounds for the active gun / Glock 19 / MP9 / one molotov bottle |
+| B or Buy button | Open the shop at your Safehouse, Armory or Precinct (1 Glock 19 · 2 MP9 · 3 ammo · 4 Molotov · 5 armor) |
+| 1 / 2 / 3 / 4 / 5 (shop open) | Buy Glock 19 / MP9 / 20 rounds for the active gun / one molotov bottle / armor |
 | G (global orders) | Global stance: 1 Defend · 2 Expand (default Expand) |
 | L (local orders) | Local order: 1 Guard · 2 Attack (default Attack) |
-| Q or B → 1 | Quick-buy kevlar armor |
-| T or B → 2 | Quick-buy 20 rounds of 9mm ammo for the active gun (best owned gun with the knife out) |
+| Q or B → 5 | Quick-buy kevlar armor |
+| T or B → 3 | Quick-buy 20 rounds of 9mm ammo for the active gun (best owned gun with the knife out) |
+| Y or B → 4 | Quick-buy one molotov bottle |
 | M or radar button | Expand / collapse the City Radar |
 | Crew Management panel | Recruit toggles/caps, Treasury / Income / Expenses summary |
 | Single-player setup | Boss name defaults to `Player`; label reads `Boss <Name> (Syndicate)` |

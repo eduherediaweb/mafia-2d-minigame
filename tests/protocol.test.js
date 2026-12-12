@@ -21,7 +21,7 @@ function makeState() {
     factionDeaths: { PLAYER: 1, RIVAL_1: 4 },
     factionKillHeat: { PLAYER: 0.6, RIVAL_1: 1.2 },
     fires: [
-      { id: 7, x: 10.4, y: 20.6, radius: 100, remaining: 4.04, delay: 0.5, faction: 'RIVAL_1' },
+      { id: 7, x: 10.4, y: 20.6, angle: 0.5, radius: 120, directionalRadius: 195, duration: 12, remaining: 4.04, delay: 0.9, faction: 'RIVAL_1' },
     ],
     activeFactions: ['PLAYER', 'RIVAL_1'],
     factionTactics: {
@@ -181,7 +181,7 @@ test('protocol: encodeSnapshot rounds and preserves the wire arrays', () => {
     burn: 0,
   });
 
-  assertDeepEqual(snap.fires, [[7, 10, 21, 100, 4, 0.5, 'RIVAL_1']]);
+  assertDeepEqual(snap.fires, [[7, 10, 21, 0.5, 120, 195, 12, 4, 0.9, 'RIVAL_1']]);
 
   assertDeepEqual(snap.chunks, [
     [1, 2, 'PLAYER', 0.46, 'RIVAL_1', 1, 0],

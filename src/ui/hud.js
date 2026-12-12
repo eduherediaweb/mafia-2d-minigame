@@ -259,6 +259,7 @@ const hudEls = {
   safehouseCount: document.getElementById('mgmt-safehouse-count'),
   safehouseStatus: document.getElementById('mgmt-safehouse-status'),
   buildSafehouse: document.getElementById('btn-build-safehouse'),
+  buildSafehouseText: document.getElementById('btn-build-safehouse-text'),
   totalExpenses: document.getElementById('mgmt-total-expenses'),
 };
 
@@ -315,19 +316,24 @@ export function syncSafehousePanel() {
     } else {
       hudEls.safehouseStatus.textContent = info.message;
     }
-    hudEls.safehouseStatus.classList.toggle('is-ready', info.canBuild);
-    hudEls.safehouseStatus.classList.toggle(
-      'is-warning',
-      info.activeCount === 0 || !info.hasSafeSpawnPoint
-    );
+    const buildState = info.reason === 'already-building'
+      ? 'is-building'
+      : info.reason === 'already-safehouse'
+        ? 'is-built'
+        : info.canBuild
+          ? 'is-ready'
+          : 'is-blocked';
+    for (const stateClass of ['is-ready', 'is-blocked', 'is-building', 'is-built']) {
+      hudEls.safehouseStatus.classList.toggle(stateClass, stateClass === buildState);
+    }
   }
   if (hudEls.buildSafehouse) {
     hudEls.buildSafehouse.disabled = !info.canBuild;
     hudEls.buildSafehouse.setAttribute('aria-disabled', info.canBuild ? 'false' : 'true');
-    hudEls.buildSafehouse.textContent =
-      info.cost > 0
-        ? `Build Safehouse · $${info.cost.toLocaleString()}`
-        : 'Build Safehouse';
+    if (hudEls.buildSafehouseText) {
+      hudEls.buildSafehouseText.textContent =
+        info.cost > 0 ? `Build · $${info.cost.toLocaleString()}` : 'Build';
+    }
     hudEls.buildSafehouse.title = info.canBuild
       ? `Build a Safehouse here for $${info.cost.toLocaleString()} (C)`
       : info.message;
@@ -443,12 +449,14 @@ function renderEventFeed() {
   const list = hudEls.eventFeedList;
   if (!list) return;
   const entries = Array.isArray(state.eventFeed) ? state.eventFeed : [];
-  const signature = entries
-    .map(
-      (entry) =>
-        `${entry.kind}|${entry.text}|${entry.x}|${entry.y}|${entry.hour}|${entry.icon}|${entry.color}|${entry.iconScale}`
-    )
-    .join('\n');
+  const signature =
+    `${state.isSpectating ? 'spectate' : 'play'}\n` +
+    entries
+      .map(
+        (entry) =>
+          `${entry.kind}|${entry.text}|${entry.x}|${entry.y}|${entry.hour}|${entry.icon}|${entry.color}|${entry.iconScale}`
+      )
+      .join('\n');
   if (signature === lastEventFeedSignature) return;
   lastEventFeedSignature = signature;
   if (entries.length === 0) {
@@ -469,10 +477,11 @@ function renderEventFeed() {
         const hour = Number.isFinite(entry.hour)
           ? `${String(entry.hour).padStart(2, '0')}:00`
           : '';
-        const panAttrs = clickable
+        const panEnabled = state.isSpectating && clickable;
+        const panAttrs = panEnabled
           ? `data-feed-x="${Math.round(x)}" data-feed-y="${Math.round(y)}" title="Pan camera to this event"`
           : 'disabled';
-        return `<button type="button" class="event-feed-row ${clickable ? 'is-pan' : ''}" ${panAttrs}>` +
+        return `<button type="button" class="event-feed-row ${panEnabled ? 'is-pan' : ''}" ${panAttrs}>` +
           `<span class="event-feed-icon"${iconStyle} aria-hidden="true">${icon}</span>` +
           `<span class="event-feed-text">${escapeHtml(entry.text)}</span>` +
           `<span class="event-feed-time">${hour}</span>` +

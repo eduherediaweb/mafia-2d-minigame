@@ -44,6 +44,10 @@ const STATE_KEYS = [
   'tickTimer',
   'tickDuration',
   'weather',
+  'isSpectating',
+  'spectatorMode',
+  'factionAlive',
+  'activeFactions',
 ];
 const GENERATION = {
   seed: 5150,
@@ -98,6 +102,13 @@ function withRenderState(opts, fn) {
   state.tickTimer = 0;
   state.tickDuration = 15;
   state.weather = opts.weather || { raining: false };
+  state.isSpectating = Boolean(opts.isSpectating);
+  state.spectatorMode = Boolean(opts.spectatorMode);
+  state.factionAlive = {
+    ...(saved.factionAlive || {}),
+    ...(opts.factionAlive || {}),
+  };
+  state.activeFactions = opts.activeFactions || ALL_FACTION_SLOTS;
   resetEffects();
 
   try {
@@ -1010,6 +1021,82 @@ test('render: a local rival boss renders with its multiplayer alias', () => {
       };
       render();
       assert(true);
+    }
+  );
+});
+
+test('render: playing view still draws the local-boss aim marker', () => {
+  withRenderState(
+    {
+      prepareMap: (map) => map.generateChunk(0, 0),
+      player: makePlayer({ weapon: 'pistol' }),
+    },
+    () => {
+      state.mouse = { screenX: 420, screenY: 330, inside: true };
+      const texts = [];
+      const originalFillText = ctx.fillText;
+      ctx.fillText = function (text, ...rest) {
+        texts.push(String(text));
+        return originalFillText.call(this, text, ...rest);
+      };
+      try {
+        render();
+      } finally {
+        ctx.fillText = originalFillText;
+      }
+      assert(
+        texts.some((text) => text.includes('chance')),
+        `playing aim label should be present; got ${texts.join(' | ')}`
+      );
+    }
+  );
+});
+
+test('render: spectator view omits the local-boss aim marker', () => {
+  const bossNpc = {
+    id: 7,
+    faction: Faction.PLAYER,
+    rank: UnitRank.BOSS,
+    x: 330,
+    y: 330,
+    bodyRadius: 13.5,
+    hp: 400,
+    maxHp: 400,
+    armor: 0,
+    maxArmor: 300,
+    facing: 0,
+    weapon: 'pistol',
+    alive: true,
+    slashAnimTimer: 0,
+    muzzleFlashTimer: 0,
+    hitFlashTimer: 0,
+  };
+  withRenderState(
+    {
+      prepareMap: (map) => map.generateChunk(0, 0),
+      npcs: [bossNpc],
+      player: makePlayer({ alive: false }),
+      isSpectating: true,
+      spectatorMode: true,
+      factionAlive: { [Faction.PLAYER]: true },
+    },
+    () => {
+      state.mouse = { screenX: 420, screenY: 330, inside: true };
+      const texts = [];
+      const originalFillText = ctx.fillText;
+      ctx.fillText = function (text, ...rest) {
+        texts.push(String(text));
+        return originalFillText.call(this, text, ...rest);
+      };
+      try {
+        render();
+      } finally {
+        ctx.fillText = originalFillText;
+      }
+      assert(
+        !texts.some((text) => text.includes('chance')),
+        `spectator aim label should be absent; got ${texts.join(' | ')}`
+      );
     }
   );
 });

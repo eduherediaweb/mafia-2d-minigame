@@ -241,10 +241,11 @@ three dot products per unit. A shot well above the hat still misses.
 
 ### MP9 submachine gun
 
-**Boss-only** one-time upgrade bought from the action bar for **$4,000** after the Glock 19.
-Underbosses, captains and soldiers can never equip it, and **E** cycles knife → Glock → MP9 →
-Molotov → knife using only owned weapons. **Special Force** police units also carry the MP9.
-The purchase includes **one loaded 20-round magazine** and equips it immediately.
+**Boss-only** one-time upgrade bought from the action bar for **$4,000**; the Glock 19 is not
+required. Underbosses, captains and soldiers can never equip it, and **E** cycles knife →
+Glock → MP9 → Molotov → knife using only owned weapons. **Special Force** police units also
+carry the MP9. The purchase includes **one loaded 20-round magazine** and equips it
+immediately.
 
 | Value | Current |
 |---|---|
@@ -267,23 +268,30 @@ the background and still refills its magazine.
 
 ### Molotov cocktail
 
-**Boss-only** thrown weapon. Bottles cost **$100** each with a cap of **4**; the first
-purchase permanently adds the Molotov slot. **LMB** throws at the cursor up to **360 px**;
-the bottle arcs for **1 s** over units, cars and props, and only buildings or water stop it.
-Water douses the bottle without leaving fire. The **3 s** throw cooldown is independent of the
-gun/knife cooldown, so throwing does not silence the active weapon.
+**Boss-only** thrown weapon. Bottles cost **$50** each with a cap of **3**; the first
+purchase permanently adds the Molotov slot. **LMB** primes for **0.5 s**, then throws at the
+cursor up to **380 px**; flight takes **0.4–1.2 s** scaled by distance, over units, cars and
+props. Only buildings or water stop it. Water douses the bottle without leaving fire. The
+**3 s** throw cooldown is independent of the gun/knife cooldown, so throwing does not silence
+the active weapon.
 
 | Value | Current |
 |---|---|
-| Cost / cap | **$100** per bottle, **4** max |
-| Throw range / flight | **360 px**, **1 s** arc |
-| Puddle | **100 px** radius, **7 s** |
-| Puddle damage | **12** every **0.5 s**, ignores armor |
-| Burn after leaving | **4 s**, **8/s** (4 every 0.5 s) |
+| Cost / cap | **$50** per bottle, **3** max |
+| Restock | **3 bottle purchases per economy tick** |
+| Throw range | **380 px** |
+| Prime / flight | **0.5 s** prime, then **0.4–1.2 s** arc by distance |
+| Fire footprint | **120 px cross-axis + 195 px along the throw line** (rotated oval) |
+| Damage footprint | **120 px cross-axis + 195 px along the throw line**, constant for the full lifetime |
+| Extra flame surface | **50% → 100%** over first **2 s**, hold, back to **50%** over final **2 s** inside the base oval |
+| Puddle duration | **12 s** |
+| Puddle damage | **11** every **0.4 s**, ignores armor |
+| Burn after leaving | **5 s**, **7.5/s** (3 every 0.4 s) |
+| Fire miss penalty | ranged weapons **×1.5 miss chance** while inside or burning |
 | Rain | puddle and burn duration **×0.5** |
 | Overlap | never stacks; max **16** live puddles map-wide |
 | Friendly fire | damages every faction, including the thrower and crew |
-| AI | buys toward 2 bottles at $2,500+; throws at clusters of 2+ within 120–360 px when no ally is in the blast |
+| AI | buys toward 2 bottles at $2,500+; throws at clusters of 2+ within 120–380 px when no ally is in the blast |
 
 Fire is host-authoritative and rides the snapshot; guests predict their own toss. Fire deaths
 leave a charred corpse and no blood pool. All affected AI step out of live fire.
@@ -291,8 +299,8 @@ leave a charred corpse and no blood pool. All affected AI step out of live fire.
 | Value | Current |
 |---|---|
 | Glock 19 price | **$1,000** (includes 1 loaded magazine) |
-| MP9 price | **$4,000** (requires Glock; includes 1 loaded magazine) |
-| Molotov bottle | **$100** each, cap **4**; first purchase adds the slot |
+| MP9 price | **$4,000** (no Glock prerequisite; includes 1 loaded magazine) |
+| Molotov bottle | **$50** each, cap **3**; first purchase adds the slot |
 | Kevlar armor | **$2,000** for +600, once every **3 ticks** |
 | 9mm ammo | **$20 for 20 rounds** |
 | Glock reserve cap | **20 magazines** |

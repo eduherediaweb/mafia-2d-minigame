@@ -300,7 +300,7 @@ export function initTutorialUI() {
     if (hint) hint.classList.toggle('hidden');
   });
   q('btn-tutorial-skip-step')?.addEventListener('click', skipTutorialStep);
-  q('btn-tutorial-skip')?.addEventListener('click', () => exitTutorial('manual'));
+  q('btn-tutorial-skip')?.addEventListener('click', () => exitTutorial('single'));
   q('btn-tutorial-finish')?.addEventListener('click', () => exitTutorial('single'));
   q('btn-tutorial-replay')?.addEventListener('click', startTutorial);
   q('btn-tutorial-manual')?.addEventListener('click', () => exitTutorial('manual'));

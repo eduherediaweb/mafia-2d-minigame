@@ -65,6 +65,80 @@ function rainActive() {
   return Boolean(state.weather && state.weather.raining);
 }
 
+/** Linear flight time from throw distance: 0.4 s up to 1.2 s at max range. */
+export function molotovFlightTime(distance) {
+  const clamped = Math.max(0, Math.min(MOLOTOV.throwRange, Number(distance) || 0));
+  const ratio = MOLOTOV.throwRange > 0 ? clamped / MOLOTOV.throwRange : 0;
+  return (
+    MOLOTOV.minFlightTime +
+    (MOLOTOV.maxFlightTime - MOLOTOV.minFlightTime) * ratio
+  );
+}
+
+/** Prime time plus the distance-scaled flight time before the puddle ignites. */
+export function molotovThrowDelay(distance) {
+  return MOLOTOV.primeTime + molotovFlightTime(distance);
+}
+
+function fireLifeElapsed(fire) {
+  const duration = Math.max(0, Number(fire?.duration) || 0);
+  const remaining = Math.max(0, Number(fire?.remaining) || 0);
+  return Math.max(0, duration - remaining);
+}
+
+/**
+ * Extra flame-surface pulse over the constant base footprint: 50% → 100% over
+ * the first 2 s, hold, then back down to 50% over the final 2 s. The damage
+ * footprint itself does not scale.
+ */
+export function fireSurfaceScale(fire) {
+  const duration = Math.max(0, Number(fire?.duration) || 0);
+  const elapsed = fireLifeElapsed(fire);
+  const expand = Math.max(0.01, MOLOTOV.expandTime);
+  const shrink = Math.max(0.01, MOLOTOV.shrinkTime);
+  const minScale = Math.max(0, Math.min(1, MOLOTOV.minScale));
+  if (elapsed < expand) return minScale + (1 - minScale) * (elapsed / expand);
+  if (elapsed <= Math.max(expand, duration - shrink)) return 1;
+  const shrinkProgress = Math.min(1, (elapsed - (duration - shrink)) / shrink);
+  return 1 - (1 - minScale) * shrinkProgress;
+}
+
+/** Constant damaging oval: `along` follows the throw line, `cross` is across it. */
+export function fireBaseRadii(fire) {
+  return {
+    along: Math.max(0, Number(fire?.directionalRadius) || MOLOTOV.directionalRadius),
+    cross: Math.max(0, Number(fire?.radius) || MOLOTOV.radius),
+    angle: Number(fire?.angle) || 0,
+  };
+}
+
+/** Extra visual surface inside the constant damaging footprint. */
+export function fireSurfaceRadii(fire) {
+  const base = fireBaseRadii(fire);
+  const scale = fireSurfaceScale(fire);
+  return {
+    along: base.along * scale,
+    cross: base.cross * scale,
+    angle: base.angle,
+  };
+}
+
+/** Point-in-rotated-ellipse test for the constant damaging footprint. */
+export function fireContainsPoint(fire, x, y, padding = 0) {
+  if (!fire || (fire.delay || 0) > 0) return false;
+  const { along, cross, angle } = fireBaseRadii(fire);
+  const rx = along + padding;
+  const ry = cross + padding;
+  if (rx <= 0 || ry <= 0) return false;
+  const dx = x - fire.x;
+  const dy = y - fire.y;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const localX = dx * cos + dy * sin;
+  const localY = -dx * sin + dy * cos;
+  return (localX / rx) ** 2 + (localY / ry) ** 2 <= 1;
+}
+
 function pushFire(fire) {
   if (state.fires.length >= MOLOTOV.maxActiveFires) {
     const dropped = state.fires.shift();
@@ -80,10 +154,7 @@ export function getFireAtUnit(unit) {
   if (!unit) return null;
   for (let i = 0; i < state.fires.length; i++) {
     const fire = state.fires[i];
-    if (fire.delay > 0) continue;
-    const dx = unit.x - fire.x;
-    const dy = unit.y - fire.y;
-    if (dx * dx + dy * dy <= fire.radius * fire.radius) return fire;
+    if (fireContainsPoint(fire, unit.x, unit.y)) return fire;
   }
   return null;
 }
@@ -104,9 +175,13 @@ export function throwMolotov(unit, tx, ty) {
   if (!Number.isFinite(tx) || !Number.isFinite(ty)) return false;
 
   const impact = traceMolotovImpact(unit, tx, ty);
+  const throwDistance = Math.hypot(impact.x - unit.x, impact.y - unit.y);
+  const flightTime = molotovFlightTime(throwDistance);
+  const delay = MOLOTOV.primeTime + flightTime;
+  const angle = Math.atan2(impact.y - unit.y, impact.x - unit.x);
   unit.bottles -= 1;
   unit.molotovCooldown = MOLOTOV.throwCooldown;
-  unit.facing = Math.atan2(impact.y - unit.y, impact.x - unit.x);
+  unit.facing = angle;
   const isPlayer = unit === state.player;
 
   emit('molotov:thrown', {
@@ -114,7 +189,9 @@ export function throwMolotov(unit, tx, ty) {
     y1: unit.y,
     x2: impact.x,
     y2: impact.y,
-    flightTime: MOLOTOV.flightTime,
+    primeTime: MOLOTOV.primeTime,
+    flightTime,
+    angle,
     faction: unit.faction,
     isPlayer,
     water: impact.water,
@@ -130,10 +207,12 @@ export function throwMolotov(unit, tx, ty) {
     y: impact.y,
     startX: unit.x,
     startY: unit.y,
+    angle,
     radius: MOLOTOV.radius,
+    directionalRadius: MOLOTOV.directionalRadius,
     duration,
     remaining: duration,
-    delay: MOLOTOV.flightTime,
+    delay,
     faction: unit.faction,
   };
   pushFire(fire);
@@ -229,12 +308,12 @@ export function findFireEscapePoint(unit) {
   let count = 0;
   for (let i = 0; i < state.fires.length; i++) {
     const fire = state.fires[i];
-    if (fire.delay > 0) continue;
+    if (!fireContainsPoint(fire, unit.x, unit.y)) continue;
+    count++;
+    const radii = fireBaseRadii(fire);
+    maxRadius = Math.max(maxRadius, radii.along, radii.cross);
     const dx = unit.x - fire.x;
     const dy = unit.y - fire.y;
-    if (dx * dx + dy * dy > fire.radius * fire.radius) continue;
-    count++;
-    maxRadius = Math.max(maxRadius, fire.radius);
     const len = Math.hypot(dx, dy);
     if (len > 0.001) {
       rx += dx / len;
