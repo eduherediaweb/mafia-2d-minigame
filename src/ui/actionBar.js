@@ -67,11 +67,15 @@ function setCooldown(el, remaining, total) {
 }
 
 function setState(el, state) {
-  if (el) el.dataset.state = state;
+  if (el && el.dataset.state !== state) el.dataset.state = state;
 }
 
 function setStatus(el, text) {
   if (el && el.textContent !== text) el.textContent = text;
+}
+
+function setAttr(el, name, value) {
+  if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
 export function updateActionBar() {
@@ -188,8 +192,9 @@ export function updateActionBar() {
               ? `${attackCd.toFixed(1)}s`
               : 'READY'
   );
-  if (els.weaponLabel) {
-    els.weaponLabel.textContent = isKnife
+  setStatus(
+    els.weaponLabel,
+    isKnife
       ? 'Knife'
       : isMolotov
         ? 'Molotov'
@@ -197,8 +202,8 @@ export function updateActionBar() {
           ? 'RELOADING'
           : isMp9
             ? 'MP9'
-            : 'Glock 19';
-  }
+            : 'Glock 19'
+  );
   if (els.weapon) {
     const tip = isKnife
       ? 'Knife — LMB/Space attacks, E cycles available weapons'
@@ -207,11 +212,11 @@ export function updateActionBar() {
         : isMp9
           ? 'MP9 SMG — LMB fires, hold for 0.1s automatic fire, 4s reload (E cycles, R reloads)'
           : 'Glock 19 9mm — LMB fires, 10 rounds, 3s reload (E cycles, R reloads)';
-    els.weapon.dataset.tip = tip;
+    setAttr(els.weapon, 'data-tip', tip);
   }
   if (els.weaponAmmo) {
     els.weaponAmmo.classList.toggle('hidden', isKnife);
-    els.weaponAmmo.textContent = String(ammo);
+    setStatus(els.weaponAmmo, String(ammo));
     const lowAmmo = isMolotov ? bottles <= 1 : ammo <= 3;
     els.weaponAmmo.classList.toggle('is-low', !isKnife && reloadCd <= 0 && ammo > 0 && lowAmmo);
     els.weaponAmmo.classList.toggle('is-empty', !isKnife && ammo <= 0 && reloadCd <= 0);
@@ -219,10 +224,14 @@ export function updateActionBar() {
   }
   if (els.weaponMags) {
     els.weaponMags.classList.toggle('hidden', isKnife || isMolotov);
-    els.weaponMags.textContent = mags == null ? '∞' : `×${mags}`;
-    els.weaponMags.title = mags == null
-      ? 'Unlimited magazines'
-      : `${mags}/${magsCap} spare magazines`;
+    setStatus(els.weaponMags, mags == null ? '∞' : `×${mags}`);
+    setAttr(
+      els.weaponMags,
+      'title',
+      mags == null
+        ? 'Unlimited magazines'
+        : `${mags}/${magsCap} spare magazines`
+    );
     els.weaponMags.classList.toggle('is-low', !isKnife && !isMolotov && mags === 1);
     els.weaponMags.classList.toggle('is-empty', !isKnife && !isMolotov && mags === 0);
   }
@@ -355,9 +364,13 @@ export function updateActionBar() {
   );
   if (els.molotov) {
     const tickInfo = `${molotovPurchases}/${MOLOTOV.purchasesPerTick} this tick`;
-    els.molotov.dataset.tip = molotovRestockUsed
-      ? `Molotov restock used (${tickInfo}) — wait for the next economy tick.`
-      : `${molotovOwned ? 'Molotov refill' : 'Molotov'} — +1 bottle (${bottles}/${MOLOTOV.maxBottles}), $${MOLOTOV.cost}, free at an Armory, ${tickInfo} [Y or B → 4]`;
+    setAttr(
+      els.molotov,
+      'data-tip',
+      molotovRestockUsed
+        ? `Molotov restock used (${tickInfo}) — wait for the next economy tick.`
+        : `${molotovOwned ? 'Molotov refill' : 'Molotov'} — +1 bottle (${bottles}/${MOLOTOV.maxBottles}), $${MOLOTOV.cost}, free at an Armory, ${tickInfo} [Y or B → 4]`
+    );
   }
 
   const sprintActive = Boolean(boss && boss.isSprinting);
@@ -375,12 +388,14 @@ export function updateActionBar() {
   if (els.sprint) els.sprint.classList.toggle('is-active', sprintActive);
 
   const tactics = state.factionTactics ? state.factionTactics[getHudFaction()] : null;
-  if (els.orderGlobalValue) {
-    els.orderGlobalValue.textContent = tactics ? GLOBAL_STANCE_LABELS[tactics.globalStance] : 'Expand';
-  }
-  if (els.orderLocalValue) {
-    els.orderLocalValue.textContent = tactics ? LOCAL_ORDER_LABELS[tactics.localOrder] : 'Attack';
-  }
+  setStatus(
+    els.orderGlobalValue,
+    tactics ? GLOBAL_STANCE_LABELS[tactics.globalStance] : 'Expand'
+  );
+  setStatus(
+    els.orderLocalValue,
+    tactics ? LOCAL_ORDER_LABELS[tactics.localOrder] : 'Attack'
+  );
   setDisabled(els.ordersGlobal, !alive);
   setDisabled(els.ordersLocal, !alive);
   if (els.ordersGlobal) {

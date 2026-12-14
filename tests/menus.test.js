@@ -26,6 +26,7 @@ import {
   syncSpectateSpeedButton,
   cycleSpectateSpeed,
   resolveStartSeed,
+  copyTextToClipboard,
 } from '../src/ui/menus.js';
 
 test('menus: showToast writes the message and makes it visible', () => {
@@ -33,6 +34,34 @@ test('menus: showToast writes the message and makes it visible', () => {
   const toast = document.getElementById('toast');
   assertEqual(toast.textContent, 'hello world');
   assertEqual(toast.style.opacity, '1');
+});
+
+test('menus: clipboard reports only real copy success and uses the fallback', async () => {
+  const ok = await copyTextToClipboard('abc', {
+    clipboard: { writeText: () => Promise.resolve() },
+    fallback: () => false,
+  });
+  assertEqual(ok, true);
+
+  const fallback = await copyTextToClipboard('abc', {
+    clipboard: { writeText: () => Promise.reject(new Error('blocked')) },
+    fallback: (value) => value === 'abc',
+  });
+  assertEqual(fallback, true, 'a successful fallback copy must report success');
+
+  const denied = await copyTextToClipboard('abc', {
+    clipboard: null,
+    fallback: () => false,
+  });
+  assertEqual(denied, false, 'execCommand returning false must not report success');
+
+  const threw = await copyTextToClipboard('abc', {
+    clipboard: null,
+    fallback: () => {
+      throw new Error('unavailable');
+    },
+  });
+  assertEqual(threw, false, 'a throwing fallback must report failure');
 });
 
 test('menus: explicit invalid world seeds block launch instead of randomizing', () => {

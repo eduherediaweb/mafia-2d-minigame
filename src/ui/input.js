@@ -65,6 +65,28 @@ export function formatSoundButtonLabel(enabled) {
   return `\u{1F50A} SFX: ${enabled ? 'ON' : 'OFF'}`;
 }
 
+/** Spectator follow: activate a leaderboard row from a click or keyboard event. */
+export function activateFactionRow(event, actions = {}) {
+  if (!state.isSpectating) return false;
+  const row = event.target && typeof event.target.closest === 'function'
+    ? event.target.closest('[data-faction]')
+    : null;
+  if (!row) return false;
+  const follow = actions.toggleFollow || toggleSpectateFollow;
+  const refresh = actions.refreshHUD || updateHUD;
+  follow(row.getAttribute('data-faction'));
+  refresh();
+  return true;
+}
+
+/** Enter/Space activation for the keyboard-focusable spectator rows. */
+export function handleFactionRowKeyDown(event, actions = {}) {
+  if (event.key !== 'Enter' && event.key !== ' ') return false;
+  event.preventDefault();
+  event.stopPropagation();
+  return activateFactionRow(event, actions);
+}
+
 export function initInput() {
 function releaseSpectateFollow() {
   if (state.isSpectating) state.spectateFollowFaction = null;
@@ -475,13 +497,12 @@ bindCapPresets('underboss', UnitRank.UNDERBOSS);
 document.getElementById('btn-management-collapse')?.addEventListener('click', () => toggleCrewPanel());
 document.getElementById('btn-faction-collapse')?.addEventListener('click', () => toggleFactionBoard());
 
-// Spectator follow: click a leaderboard row to lock the camera on that Boss.
-document.getElementById('faction-board-body')?.addEventListener('click', (e) => {
-  if (!state.isSpectating) return;
-  const row = e.target.closest('[data-faction]');
-  if (!row) return;
-  toggleSpectateFollow(row.getAttribute('data-faction'));
-  updateHUD();
+// Spectator follow: click or keyboard-activate a leaderboard row.
+document.getElementById('faction-board-body')?.addEventListener('click', (event) => {
+  activateFactionRow(event);
+});
+document.getElementById('faction-board-body')?.addEventListener('keydown', (event) => {
+  handleFactionRowKeyDown(event);
 });
 
 document.getElementById('btn-police-alert-toggle')?.addEventListener('click', () => {

@@ -84,6 +84,11 @@ the executable plan; do not duplicate the architecture description here.
   7 Soldiers per tick. Full-map ceilings are 31/121/261/436/661 at 5/10/15/20/25.
   Equipment shops are limited to owned active Safehouses, Armories and Precincts; AI bosses
   that need gear path to the nearest of those.
+- **`0.20.2` — DONE:** feedback and HUD efficiency pass. Clipboard actions use the async
+  clipboard with a checked `execCommand` fallback, so seed/invite copy only reports success
+  when the write lands; spectator leaderboard rows activate with Enter/Space and keep focus
+  because unchanged board HTML is not rebuilt; unchanged action-bar labels, tips and state
+  attributes are no longer rewritten every frame.
 - **`0.20.1` — DONE:** three new Boss portraits (**Italian** 'Ndrangheta, **Mexican** Cartel
   and **Nigerian** Aye) wired into the HUD, multiplayer lobby and end banners, and all Boss
   portrait assets renamed to country-based files (`american`, `russian`, `japanese`, `chinese`,

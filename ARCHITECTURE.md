@@ -728,9 +728,11 @@ camera-distance attenuated for every unit.
 
 - `ui/hud.js`: primary boss/economy status, collapsible crew management panel (per-rank
   living counts, caps, recruit costs, Treasury / Income / Expenses widgets), collapsible faction leaderboard
-  (turf, kills, deaths, police heat).
+  (turf, kills, deaths, police heat). The leaderboard rebuild is signature-gated, so an
+  unchanged board keeps its DOM nodes and keyboard focus.
 - `ui/actionBar.js`: bottom-center combat bar. Weapon/sprint/buy show ready/cooling
-  states, cooldown overlays, costs and shortcuts; the separate **B** shop lists armor,
+  states, cooldown overlays, costs and shortcuts; unchanged labels, tips and state attributes
+  are not rewritten every frame; the separate **B** shop lists armor,
   20-round active-gun ammo, the Glock 19 and the MP9 with owned/locked/max states. The
   single weapon badge attacks with the active weapon, swaps knife/Glock/MP9 icons, shows
   rounds left and the spare-magazine count, and fills with the active gun reload (3 s
@@ -750,10 +752,12 @@ camera-distance attenuated for every unit.
   and the victory/defeat banners.
 - `ui/menus.js`: setup modal tabs (Field Manual first, then Single/Host/Join), grid-derived
   crew-limit sliders, lobby buttons, start-game flow, `openSetupMenu`, banners and
-  toasts; exports `initMenus`.
+  toasts; clipboard writes only report success when the async or fallback copy actually
+  succeeds; exports `initMenus`.
 - `ui/input.js`: keyboard/mouse/minimap handlers, HUD action buttons; gameplay hotkeys
   ignore text-entry targets, modifier combos and open overlays, and quick-buy keys are edge-
-  triggered so holding them does not repeat commands; LMB/space attack with
+  triggered so holding them does not repeat commands; spectator leaderboard rows activate
+  with Enter/Space as well as click; LMB/space attack with
   the active weapon, tracks held LMB for MP9 automatic fire, RMB sets the canvas/minimap
   waypoint, **B**/digits open the shop, **E** cycles owned weapons, and releases
   held keys/fire on blur/visibility loss; exports `initInput`.

@@ -53,6 +53,7 @@ const FEED_ICONS = {
 };
 
 let lastEventFeedSignature = '';
+let lastFactionBoardHtml = '';
 
 /**
  * Prepend one live-feed entry (newest first) and cap the list.
@@ -730,7 +731,10 @@ export function updateHUD() {
       </div>
     `;
   });
-  if (hudEls.factionBoardBody) hudEls.factionBoardBody.innerHTML = boardHtml;
+  if (hudEls.factionBoardBody && boardHtml !== lastFactionBoardHtml) {
+    hudEls.factionBoardBody.innerHTML = boardHtml;
+    lastFactionBoardHtml = boardHtml;
+  }
 
   syncPoliceAlert();
   renderEventFeed();

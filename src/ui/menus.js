@@ -141,29 +141,54 @@ function fallbackCopy(value) {
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
   textarea.select();
+  let copied = false;
   try {
-    document.execCommand('copy');
-    showToast(`Seed ${value} copied`);
+    copied = Boolean(document.execCommand('copy'));
   } catch (_) {
-    showToast('Copy failed — select the seed manually');
+    copied = false;
   }
   textarea.remove();
+  return copied;
 }
 
-function copySeed(value) {
+/**
+ * Copy text, preferring the async clipboard and falling back to execCommand.
+ * Returns true only when the browser actually reported a successful copy.
+ */
+export function copyTextToClipboard(value, options = {}) {
+  const hasClipboard = Object.prototype.hasOwnProperty.call(options, 'clipboard');
+  const clipboard = hasClipboard
+    ? options.clipboard
+    : (typeof navigator !== 'undefined' ? navigator.clipboard : null);
+  const fallback = options.fallback || fallbackCopy;
+  const text = String(value);
+  if (clipboard && typeof clipboard.writeText === 'function') {
+    return Promise.resolve()
+      .then(() => clipboard.writeText(text))
+      .then(() => true)
+      .catch(() => {
+        try {
+          return Boolean(fallback(text));
+        } catch (_) {
+          return false;
+        }
+      });
+  }
+  try {
+    return Promise.resolve(Boolean(fallback(text)));
+  } catch (_) {
+    return Promise.resolve(false);
+  }
+}
+
+async function copySeed(value) {
   if (value === null || value === undefined) {
     showToast('No world seed yet');
     return;
   }
   const text = String(value);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => showToast(`Seed ${text} copied`))
-      .catch(() => fallbackCopy(text));
-  } else {
-    fallbackCopy(text);
-  }
+  const copied = await copyTextToClipboard(text);
+  showToast(copied ? `Seed ${text} copied` : `Copy failed — seed ${text}`);
 }
 
 export function renderFactionSlotsUI() {
@@ -924,23 +949,12 @@ document.getElementById('btn-mp-create-room').addEventListener('click', () => {
   state.net.createHostRoom();
 });
 
-document.getElementById('btn-mp-copy-invite').addEventListener('click', () => {
+document.getElementById('btn-mp-copy-invite').addEventListener('click', async () => {
   const codeText = document.getElementById('mp-room-code-display').textContent.trim();
   if (!codeText || codeText === '—') return;
   const inviteUrl = buildInviteUrl(window.location.origin, window.location.pathname, codeText);
-  const ta = document.createElement('textarea');
-  ta.value = inviteUrl;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    showToast('Invitation link copied to clipboard!');
-  } catch (_) {
-    showToast(`Invite code: ${codeText}`);
-  }
-  document.body.removeChild(ta);
+  const copied = await copyTextToClipboard(inviteUrl);
+  showToast(copied ? 'Invitation link copied to clipboard!' : `Invite code: ${codeText}`);
 });
 
 document.getElementById('btn-mp-close-room').addEventListener('click', () => {

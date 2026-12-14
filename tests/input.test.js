@@ -3,7 +3,12 @@ import { test, assert, assertEqual } from './harness.js';
 import { Faction } from '../src/config/enums.js';
 import { state } from '../src/core/state.js';
 import { isSoundEnabled, setSoundEnabled } from '../src/audio/engine.js';
-import { initInput, formatSoundButtonLabel } from '../src/ui/input.js';
+import {
+  initInput,
+  formatSoundButtonLabel,
+  activateFactionRow,
+  handleFactionRowKeyDown,
+} from '../src/ui/input.js';
 
 let inputReady = false;
 function ensureInput() {
@@ -85,6 +90,54 @@ test('input: gameplay hotkeys ignore text fields and open overlays', () => {
   } finally {
     state.keys.clear();
     for (const key of savedKeys) state.keys.add(key);
+  }
+});
+
+test('input: spectator leaderboard rows activate from the keyboard', () => {
+  const savedSpectating = state.isSpectating;
+  const row = document.createElement('div');
+  row.dataset.faction = Faction.RIVAL_1;
+  const child = document.createElement('span');
+  row.append(child);
+  document.body.append(row);
+  try {
+    state.isSpectating = true;
+    let followed = null;
+    let refreshed = 0;
+    const actions = {
+      toggleFollow: (faction) => {
+        followed = faction;
+      },
+      refreshHUD: () => {
+        refreshed++;
+      },
+    };
+
+    const event = {
+      key: 'Enter',
+      target: child,
+      defaultPrevented: false,
+      propagationStopped: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      stopPropagation() {
+        this.propagationStopped = true;
+      },
+    };
+    assertEqual(handleFactionRowKeyDown(event, actions), true);
+    assertEqual(followed, Faction.RIVAL_1);
+    assertEqual(refreshed, 1);
+    assertEqual(event.defaultPrevented, true);
+    assertEqual(event.propagationStopped, true);
+
+    followed = null;
+    const click = { target: child };
+    assertEqual(activateFactionRow(click, actions), true);
+    assertEqual(followed, Faction.RIVAL_1);
+  } finally {
+    state.isSpectating = savedSpectating;
+    row.remove();
   }
 });
 

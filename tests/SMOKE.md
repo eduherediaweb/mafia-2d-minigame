@@ -181,6 +181,10 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
       room and the launch prompt/state updates correctly.
 - [ ] HUD: clicking the SFX toggle keeps the speaker icon readable (no garbled glyphs); holding
       Q in-game buys armor once and does not spam cooldown toasts.
+- [ ] Copy Seed / Copy Invitation reports success only when the clipboard actually updates;
+      when copy is blocked, the seed or invite code is shown instead.
+- [ ] Spectator leaderboard: Tab to a row and press Enter or Space to follow that Boss; focus
+      is not lost on the next HUD tick.
 
 ### Boss portraits
 
