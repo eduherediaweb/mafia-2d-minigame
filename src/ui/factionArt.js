@@ -8,10 +8,19 @@
 // Portraits are UI identity only. Canvas units stay procedural in render/characters.js.
 
 /**
- * Orgs that currently ship a portrait master. Add an id when its PNG lands in
+ * Country-based portrait files. Add an org only when its master lands in
  * assets-src/portraits/ and is normalized into docs/assets/portraits/.
+ * MOCRO_MAFFIA stays out until moroccan.png exists.
  */
-const ORG_WITH_PORTRAIT = new Set(['COSA_NOSTRA', 'BRATVA', 'YAKUZA', 'TRIADS']);
+const PORTRAIT_FILES = {
+  COSA_NOSTRA: 'american',
+  BRATVA: 'russian',
+  YAKUZA: 'japanese',
+  TRIADS: 'chinese',
+  NDRANGHETA: 'italian',
+  CARTEL: 'mexican',
+  NIGERIAN_AYE: 'nigerian',
+};
 
 /** Neutral charcoal bust used for orgs without art, and for Police / Neutral. */
 export const FALLBACK_BUST = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -44,7 +53,7 @@ const ASSET_BASE = assetBase();
 
 /** True when this org ships a portrait file. Police and Neutral never do. */
 export function hasPortrait(meta) {
-  return Boolean(meta && meta.id && ORG_WITH_PORTRAIT.has(meta.id));
+  return Boolean(meta && meta.id && PORTRAIT_FILES[meta.id]);
 }
 
 /**
@@ -52,8 +61,9 @@ export function hasPortrait(meta) {
  * `meta` is a FACTION_META entry or an applyPalette() result; both carry `id`.
  */
 export function portraitUrl(meta) {
-  if (!hasPortrait(meta)) return FALLBACK_BUST;
-  return new URL(`portraits/${orgSlug(meta.id)}.png`, ASSET_BASE).href;
+  const file = meta && PORTRAIT_FILES[meta.id];
+  if (!file) return FALLBACK_BUST;
+  return new URL(`portraits/${file}.png`, ASSET_BASE).href;
 }
 
 /**

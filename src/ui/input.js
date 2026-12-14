@@ -31,6 +31,40 @@ import {
 } from './hud.js';
 import { showToast } from './menus.js';
 
+const BLOCKING_OVERLAYS = [
+  'setup-modal',
+  'victory-banner',
+  'defeat-banner',
+  'disconnect-banner',
+  'police-victory-notice',
+  'tutorial-welcome',
+  'tutorial-complete',
+];
+
+function isTextEntryTarget(target) {
+  if (!target || typeof target.tagName !== 'string') return false;
+  const tag = target.tagName.toUpperCase();
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable === true
+  );
+}
+
+function isBlockingOverlayOpen() {
+  for (const id of BLOCKING_OVERLAYS) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) return true;
+  }
+  return false;
+}
+
+/** HUD label for the SFX toggle, kept readable after clicking. */
+export function formatSoundButtonLabel(enabled) {
+  return `\u{1F50A} SFX: ${enabled ? 'ON' : 'OFF'}`;
+}
+
 export function initInput() {
 function releaseSpectateFollow() {
   if (state.isSpectating) state.spectateFollowFaction = null;
@@ -195,6 +229,8 @@ function buyFromMenu(action) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isTextEntryTarget(e.target) || isBlockingOverlayOpen()) return;
   getAudioCtx();
   const k = e.key.toLowerCase();
   const wasDown = state.keys.has(k);
@@ -211,7 +247,7 @@ window.addEventListener('keydown', (e) => {
     const target = aimTarget();
     requestAttack(target.x, target.y);
   }
-  if (k === 'q') requestBuyArmor();
+  if (k === 'q' && !wasDown) requestBuyArmor();
   if (k === 't' && !wasDown) requestBuyAmmo();
   if (k === 'y' && !wasDown) requestBuyMolotov();
   if (k === 'r' && !wasDown) requestReload();
@@ -614,7 +650,7 @@ document.getElementById('btn-toggle-music').addEventListener('click', (e) => {
 
 document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
   const enabled = setSoundEnabled(!isSoundEnabled());
-  e.target.textContent = 'ðŸ”Š SFX: ' + (enabled ? 'ON' : 'OFF');
+  e.target.textContent = formatSoundButtonLabel(enabled);
 });
 
 on('match:initialized', () => {

@@ -8,11 +8,14 @@ referenced by `src/`. Only the normalized copies under `docs/assets/` are fetche
 
 ```
 assets-src/
-  portraits/    1254x1254 PNG masters, transparent background
-    cosa-nostra.png
-    bratva.png
-    yakuza.png
-    triads.png
+  portraits/    1254x1254 PNG masters, transparent background, country names
+    american.png
+    russian.png
+    japanese.png
+    chinese.png
+    italian.png
+    mexican.png
+    nigerian.png
   prompts/      the exact generation specs, per asset family
     portraits.md
     crests.md
@@ -27,37 +30,45 @@ therefore the **only** copy of that character, and every future export (larger b
 art, a crest matching the portrait) has to come from it. Losing it means the set can never be
 extended consistently.
 
-Sizes are small enough to keep in git: 4 masters = 4.2 MB, the full 8-org set ≈ 9 MB. Git's
+Sizes are small enough to keep in git: 7 masters ≈ 8.7 MB, the full 8-org set ≈ 10 MB. Git's
 limits are 100 MB per file and ~1 GB per repo; this is nowhere near.
 
 If the set ever grows past ~30 MB (rank variants, alternates), re-export the masters to 512×512
 before committing new ones and keep the 1254² originals outside the repo. 512 is still 1.6×
 the largest on-screen use, so it loses nothing that ships.
 
-## Measured facts (2026-12-12)
+## Measured facts (2026-12-14)
 
 | File | Bytes | Dimensions | Format |
 |---|---:|---|---|
-| `portraits/cosa-nostra.png` | 1,174,209 | 1254 × 1254 | PNG, RGBA |
-| `portraits/bratva.png` | 1,459,451 | 1254 × 1254 | PNG, RGBA |
-| `portraits/yakuza.png` | 1,114,105 | 1254 × 1254 | PNG, RGBA |
-| `portraits/triads.png` | 988,316 | 1254 × 1254 | PNG, RGBA |
+| `portraits/american.png` | 1,174,209 | 1254 × 1254 | PNG, RGBA |
+| `portraits/russian.png` | 1,459,451 | 1254 × 1254 | PNG, RGBA |
+| `portraits/japanese.png` | 1,114,105 | 1254 × 1254 | PNG, RGBA |
+| `portraits/chinese.png` | 988,316 | 1254 × 1254 | PNG, RGBA |
+| `portraits/italian.png` | 1,202,460 | 1254 × 1254 | PNG, RGBA |
+| `portraits/mexican.png` | 1,434,515 | 1254 × 1254 | PNG, RGBA |
+| `portraits/nigerian.png` | 1,288,529 | 1254 × 1254 | PNG, RGBA |
 
-All four: square, genuinely transparent background (alpha 0 at the top corners), opaque
-content starting at 5–7 % of canvas height, shoulders bleeding off the left, right and bottom
-edges. Silhouette scale is consistent within ~15 %; the spread is headwear width.
+All seven: square, genuinely transparent background (alpha 0 at the top corners), opaque
+content starting at 3.2–8.8 % of canvas height (original four 5.2–7.2 %), shoulders bleeding
+off the left, right and bottom edges. Silhouette scale is consistent within ~15 %; the spread
+is headwear width.
 
 **The batch is already normalized — no trim, crop, re-centre or head-height rescale is
 required.** Do not "fix" the framing of future masters either; match it.
 
+Masters use **country names** (the pending Mocro Maffia master is `moroccan.png`). Keep the
+org id → country filename mapping in `src/ui/factionArt.js` (`PORTRAIT_FILES`) in sync.
+
 ## Export pipeline
 
-1. Drop the master in `assets-src/portraits/<org-slug>.png`, where `<org-slug>` is the
-   `ORGANIZATIONS` key lowercased with `_` → `-` (`NIGERIAN_AYE` → `nigerian-aye`).
+1. Drop the master in `assets-src/portraits/<country>.png` (`american.png`, `russian.png`,
+   `japanese.png`, `chinese.png`, `italian.png`, `mexican.png`, `nigerian.png`,
+   `moroccan.png`).
 2. Run `tools/normalize-portraits.ps1` (uses built-in `System.Drawing`; no installs, no npm).
    It downscales to **320 × 320** PNG with alpha into `docs/assets/portraits/`.
-3. Add the org id to `ORG_WITH_PORTRAIT` in `src/ui/factionArt.js`. Orgs absent from that set
-   fall back to the inline SVG bust, with no 404.
+3. Add the org id → country filename entry to `PORTRAIT_FILES` in `src/ui/factionArt.js`.
+   Orgs absent from that map fall back to the inline SVG bust, with no 404.
 4. Rebuild the Pages artifact: `tools/build-pages.ps1`, then smoke `http://localhost:8123/docs/`.
 
 320 is the export size because the largest use is a 160 px banner tile at 2× device pixel

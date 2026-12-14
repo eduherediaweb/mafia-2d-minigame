@@ -1,6 +1,6 @@
 # Capabilities
 
-Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.0`). Every row has a
+Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.1`). Every row has a
 stable ID (`CAP-01` …) so other documents can reference a capability without restating it.
 IDs are stable labels, not a sequence: rows are grouped by area.
 
@@ -14,11 +14,11 @@ commit as the capability; do not list unshipped ideas here.
 | ID | Capability | What it covers | Where |
 |---|---|---|---|
 | CAP-01 | Seeded city generation | Procedural 5×5–25×25 city: 21×21 blocks with promenades, parking lanes, synchronized semaphores, layout-v2 buildings, textured surfaces, a themed city limit, and a seeded layout shared by all peers. | `ARCHITECTURE.md` (World); `src/world/`; `BALANCE.md` (Match & world defaults) |
-| CAP-02 | Match setup and presets | Grid size, economy tick, income tier and faction count, plus an AI-only spectator start; setup sliders show the full-map crew ceilings. In-game restarts reopen Single Player or the prior multiplayer seat (host/join) instead of the Field Manual. | `BALANCE.md` (Match & world defaults, Setup presets); `src/ui/menus.js` |
+| CAP-02 | Match setup and presets | Grid size, economy tick, income tier and faction count, plus an AI-only spectator start; setup sliders show the full-map crew ceilings, text fields and sliders keep native keyboard input, and invalid explicit seeds are rejected before launch instead of silently randomizing. The Host tab keeps its Create Room prompt until a room exists. In-game restarts reopen Single Player or the prior multiplayer seat (host/join) instead of the Field Manual. | `BALANCE.md` (Match & world defaults, Setup presets); `src/ui/menus.js`; `src/ui/input.js` |
 | CAP-03 | Learn by Playing tutorial | A controlled 5×5 sandbox that teaches movement, sprinting, aiming, melee, right-click pathing, the shop, radar, armor, the Glock, ammo, shooting, reloading, weapon cycling, capture, Safehouses, recruitment, orders and a final kill with step validation. | `ARCHITECTURE.md` (UI); `PLAN.md` (`0.16.0`); `src/ui/menus.js` |
 | CAP-04 | Syndicates and identity | Eight organizations with four-rank hierarchies and per-syndicate titles, population-grounded skin palettes, six seat color palettes, faction-specific silhouettes, and a non-playable Police faction. | `BALANCE.md` (Unit ranks); `src/config/organizations.js` |
 | CAP-05 | Territory and victory | Block-by-block capture; boss death eliminates a syndicate; victory/defeat with city-free and police-victory endings. | `ARCHITECTURE.md` (Territory); `src/sim/territory.js` |
-| CAP-24 | World seeds | Choose, randomize or copy a seed; guests inherit the host's seed, and same-seed rematches replay the map. | `ARCHITECTURE.md` (World); `src/core/rng.js` |
+| CAP-24 | World seeds | Choose, randomize or copy a seed; invalid explicit seeds are rejected before launch instead of silently randomizing, guests inherit the host's seed, and same-seed rematches replay the map. | `ARCHITECTURE.md` (World); `src/core/rng.js` |
 
 ## Crew, economy and orders
 
@@ -59,7 +59,7 @@ commit as the capability; do not list unshipped ideas here.
 | CAP-23 | Multiplayer | Host-authoritative P2P for 2–4 seats: lobby invite codes/links, human/AI seats, snapshot interpolation, guest-derived combat FX and AI takeover on disconnect. | `ARCHITECTURE.md` (Networking); `tests/mp-harness.html` |
 | CAP-25 | Weather and time | Day/night/rain cycle driving accuracy penalties, ranged aggro stealth and molotov rain reduction. | `BALANCE.md` (Weather & time); `src/core/weather.js` |
 | CAP-26 | Offline assets | No third-party code at runtime: Tailwind compiles to a static stylesheet and Trystero ships vendored, so the page and the Windows exe load with no CDN; single-player and same-origin multi-tab play work without network. Cross-machine play still needs the public signaling relays. | `ARCHITECTURE.md` (Architecture summary, Networking); `src/vendor/`; `tools/vendor-assets.ps1`; `tools/build-pages.ps1` |
-| CAP-27 | Boss portraits | Generated Boss portraits identify each syndicate in the HUD brand frame, the multiplayer lobby seats, and the victory/defeat banners; orgs without art fall back to an inline silhouette, and the seat palette tints the tile ring rather than the portrait. | `ARCHITECTURE.md` (UI); `src/ui/factionArt.js`; `docs/assets/portraits/`; `assets-src/README.md` |
+| CAP-27 | Boss portraits | Seven of eight syndicates ship country-named Boss portraits (American, Russian, Japanese, Chinese, Italian, Mexican, Nigerian) used in the HUD brand frame, the multiplayer lobby seats, and the victory/defeat banners; Mocro Maffia and Police fall back to an inline silhouette, and the seat palette tints the tile ring rather than the portrait. | `ARCHITECTURE.md` (UI); `src/ui/factionArt.js`; `docs/assets/portraits/`; `assets-src/README.md` |
 
 ## Keeping the index honest
 

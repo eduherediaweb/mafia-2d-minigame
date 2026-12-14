@@ -26,7 +26,7 @@ import {
 import { state, getLocalFaction } from '../core/state.js';
 import { clearEventFeed } from './hud.js';
 import { setPortraitImage } from './factionArt.js';
-import { parseWorldSeed, randomWorldSeed } from '../core/rng.js';
+import { parseWorldSeed, randomWorldSeed, validateWorldSeedInput } from '../core/rng.js';
 import { getAudioCtx } from '../audio/engine.js';
 import { initWorld } from '../sim/match.js';
 import { buildInviteUrl } from '../net/invite.js';
@@ -85,6 +85,26 @@ export function hidePoliceRaidAlert() {
 function readRequestedSeed() {
   const input = document.getElementById('world-seed-input');
   return parseWorldSeed(input ? input.value : null);
+}
+
+/**
+ * Resolve the World Seed field for launch. Blank means random; an explicitly
+ * entered invalid value blocks launch with a toast and aria-invalid instead of
+ * silently starting a different map.
+ */
+export function resolveStartSeed() {
+  const input = document.getElementById('world-seed-input');
+  const result = validateWorldSeedInput(input ? input.value : null);
+  if (!result.blank && result.seed === null) {
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+    showToast(result.error);
+    return { ok: false, seed: null };
+  }
+  if (input) input.removeAttribute('aria-invalid');
+  return { ok: true, seed: result.seed };
 }
 
 export function setWorldSeedDisplay(seed = state.currentWorldSeed) {
@@ -435,12 +455,11 @@ export function setSetupTab(tab) {
   if (settings) settings.classList.toggle('hidden', next === 'join');
   if (cta) cta.classList.toggle('hidden', next === 'manual' || next === 'join');
   if (scroller) scroller.scrollTop = 0;
-  if (start) {
-    if (next === 'single') start.disabled = false;
-    start.textContent =
-      next === 'single' && document.getElementById('single-spectator')?.checked
-        ? 'Spectate AI War'
-        : 'Launch Turf War';
+  if (start && next === 'single') {
+    start.disabled = false;
+    start.textContent = document.getElementById('single-spectator')?.checked
+      ? 'Spectate AI War'
+      : 'Launch Turf War';
   }
 }
 
@@ -835,7 +854,12 @@ export function initMenus() {
 document.getElementById('btn-hud-info')?.addEventListener('click', () => toggleHudInfo());
 document.getElementById('btn-random-seed')?.addEventListener('click', () => {
   const input = document.getElementById('world-seed-input');
-  if (input) input.value = String(randomWorldSeed());
+  if (!input) return;
+  input.value = String(randomWorldSeed());
+  input.removeAttribute('aria-invalid');
+});
+document.getElementById('world-seed-input')?.addEventListener('input', (e) => {
+  e.target.removeAttribute('aria-invalid');
 });
 document.getElementById('btn-copy-seed')?.addEventListener('click', () => {
   copySeed(readRequestedSeed() ?? state.currentWorldSeed);
@@ -956,7 +980,9 @@ document.getElementById('btn-start-game').addEventListener('click', () => {
   const gridSize = Number(document.getElementById('map-size-slider').value) || 15;
   const tickSeconds = Number(document.getElementById('tick-speed-slider').value) || 10;
   const unitCaps = clampMatchUnitCaps(gridSize, state.matchUnitCaps);
-  const requestedSeed = readRequestedSeed();
+  const seedChoice = resolveStartSeed();
+  if (!seedChoice.ok) return;
+  const requestedSeed = seedChoice.seed;
 
   if (state.net && state.net.mode === 'HOST') {
     document.getElementById('setup-modal').classList.add('hidden');

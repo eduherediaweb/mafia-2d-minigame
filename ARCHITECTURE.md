@@ -741,15 +741,19 @@ camera-distance attenuated for every unit.
 - `ui/hudCadence.js`: 4 Hz HUD refresh from the main loop.
 - `ui/factionArt.js`: resolves Boss portrait assets from `docs/assets/portraits/` and the
   inline SVG bust fallback. UI identity only — no `sim/`, `render/` or `net/` import, and the
-  canvas units in `render/characters.js` stay procedural. Orgs ship art through
-  `ORG_WITH_PORTRAIT`; anything absent (and Police/Neutral) resolves to the fallback without a
-  404. `portraitTile` draws the zinc-800 frame plus the seat-accent ring, because near-black
+  canvas units in `render/characters.js` stay procedural. Orgs ship art through the
+  country-based `PORTRAIT_FILES` map (`COSA_NOSTRA` → `american`, `BRATVA` → `russian`,
+  `YAKUZA` → `japanese`, `TRIADS` → `chinese`, `NDRANGHETA` → `italian`, `CARTEL` →
+  `mexican`, `NIGERIAN_AYE` → `nigerian`); anything absent (Mocro Maffia, Police/Neutral)
+  resolves to the fallback without a 404. `portraitTile` draws the zinc-800 frame plus the seat-accent ring, because near-black
   suits vanish on the near-black HUD without it; `setPortraitImage` fills the HUD brand frame
   and the victory/defeat banners.
 - `ui/menus.js`: setup modal tabs (Field Manual first, then Single/Host/Join), grid-derived
   crew-limit sliders, lobby buttons, start-game flow, `openSetupMenu`, banners and
   toasts; exports `initMenus`.
-- `ui/input.js`: keyboard/mouse/minimap handlers, HUD action buttons; LMB/space attack with
+- `ui/input.js`: keyboard/mouse/minimap handlers, HUD action buttons; gameplay hotkeys
+  ignore text-entry targets, modifier combos and open overlays, and quick-buy keys are edge-
+  triggered so holding them does not repeat commands; LMB/space attack with
   the active weapon, tracks held LMB for MP9 automatic fire, RMB sets the canvas/minimap
   waypoint, **B**/digits open the shop, **E** cycles owned weapons, and releases
   held keys/fire on blur/visibility loss; exports `initInput`.
