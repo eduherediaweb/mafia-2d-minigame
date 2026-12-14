@@ -84,6 +84,25 @@ the executable plan; do not duplicate the architecture description here.
   7 Soldiers per tick. Full-map ceilings are 31/121/261/436/661 at 5/10/15/20/25.
   Equipment shops are limited to owned active Safehouses, Armories and Precincts; AI bosses
   that need gear path to the nearest of those.
+- **`0.20.3` — DONE:** interface readability pass. Muted HUD, Field Manual and lobby copy
+  moved from the barely visible zinc-500/600 range to a consistent zinc-400 floor on the
+  near-black surfaces; setup metadata, crew labels, leaderboard headers, changelog dates,
+  empty states and order scopes now clear 4.5:1 contrast without turning secondary text into
+  primary white.
+- **`0.20.2` — DONE:** feedback and HUD efficiency pass. Clipboard actions use the async
+  clipboard with a checked `execCommand` fallback, so seed/invite copy only reports success
+  when the write lands; spectator leaderboard rows activate with Enter/Space and keep focus
+  because unchanged board HTML is not rebuilt; unchanged action-bar labels, tips and state
+  attributes are no longer rewritten every frame.
+- **`0.20.1` — DONE:** three new Boss portraits (**Italian** 'Ndrangheta, **Mexican** Cartel
+  and **Nigerian** Aye) wired into the HUD, multiplayer lobby and end banners, and all Boss
+  portrait assets renamed to country-based files (`american`, `russian`, `japanese`, `chinese`,
+  `italian`, `mexican`, `nigerian`; pending `moroccan`). The org id → country filename map lives
+  in `src/ui/factionArt.js`; Mocro Maffia and Police keep the inline fallback bust. The same
+  patch hardens input and setup: gameplay hotkeys ignore text-entry targets, modifier combos
+  and open overlays; held Q no longer repeats armor purchases; invalid explicit seeds are
+  rejected before launch; the Host tab keeps its Create Room prompt; and clicking the SFX
+  toggle keeps a clean speaker label.
 - **`0.17.0` — DONE:** **Molotov cocktail** boss weapon plus an **audio realism pass**.
   Bottles cost $100 (max 4), the first purchase permanently adds the `E` slot, and LMB
   throws at the cursor up to 360 px. The bottle arcs over units/cars/props and only

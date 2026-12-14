@@ -42,3 +42,21 @@ export function parseWorldSeed(value) {
   if (!Number.isInteger(seed) || seed < 0 || seed > MAX_WORLD_SEED) return null;
   return seed;
 }
+
+/**
+ * Validate a raw seed field, distinguishing blank (random seed) from an invalid
+ * explicit value so the UI can reject typos instead of silently randomizing.
+ */
+export function validateWorldSeedInput(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return { blank: true, seed: null, error: null };
+  const seed = parseWorldSeed(text);
+  if (seed === null) {
+    return {
+      blank: false,
+      seed: null,
+      error: `World seed must be a whole number from 0 to ${MAX_WORLD_SEED}.`,
+    };
+  }
+  return { blank: false, seed, error: null };
+}

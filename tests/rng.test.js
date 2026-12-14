@@ -1,6 +1,12 @@
 // Deterministic PRNG tests: world generation reproducibility depends on these.
 import { test, assert, assertEqual, assertDeepEqual } from './harness.js';
-import { createMulberry32, hashChunkSeed, randomWorldSeed, parseWorldSeed } from '../src/core/rng.js';
+import {
+  createMulberry32,
+  hashChunkSeed,
+  randomWorldSeed,
+  parseWorldSeed,
+  validateWorldSeedInput,
+} from '../src/core/rng.js';
 import { DistrictChunk } from '../src/world/chunk.js';
 
 test('rng: seeded worldgen never reassigns Math.random', () => {
@@ -92,4 +98,17 @@ test('rng: parseWorldSeed accepts blank/invalid as random and valid integers as 
   assertEqual(parseWorldSeed('0'), 0);
   assertEqual(parseWorldSeed('12345'), 12345);
   assertEqual(parseWorldSeed(777), 777);
+});
+
+test('rng: validateWorldSeedInput separates blank from invalid explicit seeds', () => {
+  assertDeepEqual(validateWorldSeedInput(''), { blank: true, seed: null, error: null });
+  assertDeepEqual(validateWorldSeedInput('   '), { blank: true, seed: null, error: null });
+  assertDeepEqual(validateWorldSeedInput('0'), { blank: false, seed: 0, error: null });
+  assertDeepEqual(validateWorldSeedInput('4242'), { blank: false, seed: 4242, error: null });
+  for (const bad of ['abc', '12.5', '-3', '2147483648']) {
+    const result = validateWorldSeedInput(bad);
+    assertEqual(result.blank, false, bad);
+    assertEqual(result.seed, null, bad);
+    assert(result.error && result.error.includes('whole number'), `expected error for ${bad}`);
+  }
 });

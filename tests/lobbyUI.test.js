@@ -61,14 +61,14 @@ test('lobbyUI: host roster renders humans, AI slots and open slots', () => {
     assertEqual(start.disabled, true);
     assert(start.textContent.includes('Waiting for Open Slots'));
 
-    // Every seat gets a portrait tile; the cartel seat has no art yet, so it
-    // must fall back to the inline bust instead of a broken image.
+    // Every seat gets a portrait tile resolved by country-based filename.
     const tiles = roster.querySelectorAll('.faction-portrait');
     assertEqual(tiles.length, 4);
     const tileImgs = roster.querySelectorAll('.faction-portrait img');
     assertEqual(tileImgs.length, 4);
-    assert(tileImgs[0].src.endsWith('/docs/assets/portraits/cosa-nostra.png'), tileImgs[0].src);
-    assert(tileImgs[3].src.startsWith('data:image/svg+xml'), tileImgs[3].src);
+    assert(tileImgs[0].src.endsWith('/docs/assets/portraits/american.png'), tileImgs[0].src);
+    assert(tileImgs[1].src.endsWith('/docs/assets/portraits/russian.png'), tileImgs[1].src);
+    assert(tileImgs[3].src.endsWith('/docs/assets/portraits/mexican.png'), tileImgs[3].src);
 
     const buttons = roster.querySelectorAll('.mp-slot-toggle');
     assertEqual(buttons.length, 2);

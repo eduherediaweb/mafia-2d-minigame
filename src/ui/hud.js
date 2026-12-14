@@ -53,6 +53,7 @@ const FEED_ICONS = {
 };
 
 let lastEventFeedSignature = '';
+let lastFactionBoardHtml = '';
 
 /**
  * Prepend one live-feed entry (newest first) and cap the list.
@@ -683,7 +684,7 @@ export function updateHUD() {
   }
 
   let boardHtml = `
-      <div class="grid grid-cols-[1fr_2.4rem_2.3rem_2.6rem_3.1rem] gap-1 mt-1 text-[9px] font-bold uppercase tracking-wider text-zinc-500">
+      <div class="grid grid-cols-[1fr_2.4rem_2.3rem_2.6rem_3.1rem] gap-1 mt-1 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
         <span>Syndicate</span>
         <span class="text-right" title="Neighborhoods controlled">Turf</span>
         <span class="text-right" title="Enemy units killed">Kills</span>
@@ -710,7 +711,7 @@ export function updateHUD() {
         ? 'text-rose-300'
         : heat >= POLICE_TUNING.heatThreshold
           ? 'text-amber-300'
-          : 'text-zinc-500';
+          : 'text-zinc-400';
     boardHtml += `
       <div class="faction-row grid grid-cols-[1fr_2.4rem_2.3rem_2.6rem_3.1rem] items-center gap-1 ${!alive ? 'opacity-45 line-through' : ''} ${isMe ? 'bg-amber-500/5 -mx-1 px-1 rounded' : ''} ${isFollowed ? 'is-followed -mx-1 px-1' : ''}"
            data-faction="${f}" data-followed="${isFollowed ? 'true' : 'false'}"
@@ -718,19 +719,22 @@ export function updateHUD() {
            aria-pressed="${isFollowed ? 'true' : 'false'}"
            aria-label="${escapeHtml(meta.name)}${state.isSpectating ? ' — follow Boss' : ''}">
         <div class="flex items-center gap-1.5 min-w-0">
-          <span class="text-[9px] font-mono text-zinc-600 w-3">${index + 1}</span>
+          <span class="text-[9px] font-mono text-zinc-400 w-3">${index + 1}</span>
           <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${meta.badge}"></span>
           <span class="font-bold truncate ${isMe ? 'text-amber-300' : 'text-zinc-200'}">${displayName}${isMe ? ' (You)' : ''}</span>
           ${isFollowed ? '<span class="text-[10px] leading-none" title="Camera following this Boss" aria-label="Camera following this Boss">🎥</span>' : ''}
         </div>
         <span class="text-right font-mono text-[11px] text-zinc-300">${blockCounts[f] || 0}</span>
-        <span class="text-right font-mono text-[11px] ${killCounts[f] ? 'text-emerald-300' : 'text-zinc-500'}">${killCounts[f] || 0}</span>
-        <span class="text-right font-mono text-[11px] ${deathCounts[f] ? 'text-rose-300' : 'text-zinc-500'}">${deathCounts[f] || 0}</span>
+        <span class="text-right font-mono text-[11px] ${killCounts[f] ? 'text-emerald-300' : 'text-zinc-400'}">${killCounts[f] || 0}</span>
+        <span class="text-right font-mono text-[11px] ${deathCounts[f] ? 'text-rose-300' : 'text-zinc-400'}">${deathCounts[f] || 0}</span>
         <span class="text-right font-mono text-[11px] ${heatTone}" title="Police attention">${Math.floor(heat)}%</span>
       </div>
     `;
   });
-  if (hudEls.factionBoardBody) hudEls.factionBoardBody.innerHTML = boardHtml;
+  if (hudEls.factionBoardBody && boardHtml !== lastFactionBoardHtml) {
+    hudEls.factionBoardBody.innerHTML = boardHtml;
+    lastFactionBoardHtml = boardHtml;
+  }
 
   syncPoliceAlert();
   renderEventFeed();

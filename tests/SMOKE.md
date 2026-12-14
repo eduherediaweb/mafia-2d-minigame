@@ -175,6 +175,19 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] Setup modal: mode buttons (Single/Host/Join), faction count 2/3/4, org dropdowns
       (unique orgs enforced), map size slider 5–25 + presets + cap preview,
       tick speed 10–30 s, income tier Low/Mid/High.
+- [ ] Setup keyboard: type a space in the Boss name, adjust sliders with arrow keys, toggle
+      Spectate with Space; entering an invalid World Seed shows an error and keeps setup open.
+- [ ] Host tab: before Create Room the CTA is disabled and reads Create Room First; create a
+      room and the launch prompt/state updates correctly.
+- [ ] HUD: clicking the SFX toggle keeps the speaker icon readable (no garbled glyphs); holding
+      Q in-game buys armor once and does not spam cooldown toasts.
+- [ ] Copy Seed / Copy Invitation reports success only when the clipboard actually updates;
+      when copy is blocked, the seed or invite code is shown instead.
+- [ ] Spectator leaderboard: Tab to a row and press Enter or Space to follow that Boss; focus
+      is not lost on the next HUD tick.
+- [ ] Readability: at 100% zoom, the Crew Management summary/limits, leaderboard headers,
+      setup metadata, Field Manual notes and empty states are readable on the dark panels
+      without relying on white text.
 
 ### Boss portraits
 
@@ -183,9 +196,9 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] Spectator mode shows the plain silhouette in the brand frame, never the last seat's Boss.
 - [ ] Multiplayer lobby: every seat row has a 28 px portrait tile with a 1 px seat-colour ring;
       changing the seat palette recolours the ring, not the portrait.
-- [ ] A seat on Mexican Cartel, 'Ndrangheta, Nigerian Aye or Mocro Maffia shows the silhouette,
-      not a broken image, and the network panel shows **no 404** for
-      `docs/assets/portraits/*`.
+- [ ] American, Russian, Japanese, Chinese, Italian, Mexican and Nigerian seats show their
+      country-named Boss portrait; a Mocro Maffia seat shows the silhouette, not a broken
+      image, and the network panel shows **no 404** for `docs/assets/portraits/*`.
 - [ ] Victory banner: the winner's portrait sits above the title, and a same-seed rematch
       clears it before the new match.
 - [ ] Defeat banner: your own Boss portrait, greyed, above the heading.

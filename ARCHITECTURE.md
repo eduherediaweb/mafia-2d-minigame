@@ -726,11 +726,17 @@ camera-distance attenuated for every unit.
 
 ## UI
 
+Readable interface copy uses a **zinc-400 floor** (`#a1a1aa`) on the near-black panels; body
+copy steps up to zinc-300/200 and primary values stay near-white. Avoid zinc-500/600 for
+labels, metadata or empty states.
+
 - `ui/hud.js`: primary boss/economy status, collapsible crew management panel (per-rank
   living counts, caps, recruit costs, Treasury / Income / Expenses widgets), collapsible faction leaderboard
-  (turf, kills, deaths, police heat).
+  (turf, kills, deaths, police heat). The leaderboard rebuild is signature-gated, so an
+  unchanged board keeps its DOM nodes and keyboard focus.
 - `ui/actionBar.js`: bottom-center combat bar. Weapon/sprint/buy show ready/cooling
-  states, cooldown overlays, costs and shortcuts; the separate **B** shop lists armor,
+  states, cooldown overlays, costs and shortcuts; unchanged labels, tips and state attributes
+  are not rewritten every frame; the separate **B** shop lists armor,
   20-round active-gun ammo, the Glock 19 and the MP9 with owned/locked/max states. The
   single weapon badge attacks with the active weapon, swaps knife/Glock/MP9 icons, shows
   rounds left and the spare-magazine count, and fills with the active gun reload (3 s
@@ -741,15 +747,21 @@ camera-distance attenuated for every unit.
 - `ui/hudCadence.js`: 4 Hz HUD refresh from the main loop.
 - `ui/factionArt.js`: resolves Boss portrait assets from `docs/assets/portraits/` and the
   inline SVG bust fallback. UI identity only — no `sim/`, `render/` or `net/` import, and the
-  canvas units in `render/characters.js` stay procedural. Orgs ship art through
-  `ORG_WITH_PORTRAIT`; anything absent (and Police/Neutral) resolves to the fallback without a
-  404. `portraitTile` draws the zinc-800 frame plus the seat-accent ring, because near-black
+  canvas units in `render/characters.js` stay procedural. Orgs ship art through the
+  country-based `PORTRAIT_FILES` map (`COSA_NOSTRA` → `american`, `BRATVA` → `russian`,
+  `YAKUZA` → `japanese`, `TRIADS` → `chinese`, `NDRANGHETA` → `italian`, `CARTEL` →
+  `mexican`, `NIGERIAN_AYE` → `nigerian`); anything absent (Mocro Maffia, Police/Neutral)
+  resolves to the fallback without a 404. `portraitTile` draws the zinc-800 frame plus the seat-accent ring, because near-black
   suits vanish on the near-black HUD without it; `setPortraitImage` fills the HUD brand frame
   and the victory/defeat banners.
 - `ui/menus.js`: setup modal tabs (Field Manual first, then Single/Host/Join), grid-derived
   crew-limit sliders, lobby buttons, start-game flow, `openSetupMenu`, banners and
-  toasts; exports `initMenus`.
-- `ui/input.js`: keyboard/mouse/minimap handlers, HUD action buttons; LMB/space attack with
+  toasts; clipboard writes only report success when the async or fallback copy actually
+  succeeds; exports `initMenus`.
+- `ui/input.js`: keyboard/mouse/minimap handlers, HUD action buttons; gameplay hotkeys
+  ignore text-entry targets, modifier combos and open overlays, and quick-buy keys are edge-
+  triggered so holding them does not repeat commands; spectator leaderboard rows activate
+  with Enter/Space as well as click; LMB/space attack with
   the active weapon, tracks held LMB for MP9 automatic fire, RMB sets the canvas/minimap
   waypoint, **B**/digits open the shop, **E** cycles owned weapons, and releases
   held keys/fire on blur/visibility loss; exports `initInput`.

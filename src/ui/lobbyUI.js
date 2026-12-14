@@ -58,7 +58,7 @@ function openSlotRow(idx, meta, onToggleSlot) {
   );
   const info = make('div', 'flex items-center gap-2 truncate');
   info.append(portraitTile(meta, { sizeClass: 'w-7 h-7', dim: true }));
-  info.append(make('span', 'text-zinc-500 italic', `Open Slot (${meta.short} · ${meta.paletteName})`));
+  info.append(make('span', 'text-zinc-400 italic', `Open Slot (${meta.short} · ${meta.paletteName})`));
   const btn = make(
     'button',
     'mp-slot-toggle bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-200 text-[10px] font-bold px-2 py-0.5 rounded transition',
@@ -167,7 +167,7 @@ export function renderGuestLobby({ roster, settings, me }) {
     const info = make('div', 'flex items-center gap-2 truncate');
     info.append(portraitTile(meta, { sizeClass: 'w-6 h-6' }));
     info.append(make('span', 'font-bold text-zinc-200 truncate', p.name));
-    info.append(make('span', 'text-zinc-500', `(${org.short} · ${meta.paletteName})`));
+    info.append(make('span', 'text-zinc-400', `(${org.short} · ${meta.paletteName})`));
     const role = make(
       'span',
       `font-mono text-[10px] ${p.isHost ? 'text-amber-300' : p.isAI ? 'text-purple-300' : 'text-emerald-400'}`,

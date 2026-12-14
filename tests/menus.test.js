@@ -25,6 +25,8 @@ import {
   updateMatchImpactSummary,
   syncSpectateSpeedButton,
   cycleSpectateSpeed,
+  resolveStartSeed,
+  copyTextToClipboard,
 } from '../src/ui/menus.js';
 
 test('menus: showToast writes the message and makes it visible', () => {
@@ -32,6 +34,69 @@ test('menus: showToast writes the message and makes it visible', () => {
   const toast = document.getElementById('toast');
   assertEqual(toast.textContent, 'hello world');
   assertEqual(toast.style.opacity, '1');
+});
+
+test('menus: clipboard reports only real copy success and uses the fallback', async () => {
+  const ok = await copyTextToClipboard('abc', {
+    clipboard: { writeText: () => Promise.resolve() },
+    fallback: () => false,
+  });
+  assertEqual(ok, true);
+
+  const fallback = await copyTextToClipboard('abc', {
+    clipboard: { writeText: () => Promise.reject(new Error('blocked')) },
+    fallback: (value) => value === 'abc',
+  });
+  assertEqual(fallback, true, 'a successful fallback copy must report success');
+
+  const denied = await copyTextToClipboard('abc', {
+    clipboard: null,
+    fallback: () => false,
+  });
+  assertEqual(denied, false, 'execCommand returning false must not report success');
+
+  const threw = await copyTextToClipboard('abc', {
+    clipboard: null,
+    fallback: () => {
+      throw new Error('unavailable');
+    },
+  });
+  assertEqual(threw, false, 'a throwing fallback must report failure');
+});
+
+test('menus: explicit invalid world seeds block launch instead of randomizing', () => {
+  const input = document.getElementById('world-seed-input');
+  const toast = document.getElementById('toast');
+  const savedValue = input.value;
+  const savedInvalid = input.getAttribute('aria-invalid');
+  try {
+    input.value = 'abc';
+    const bad = resolveStartSeed();
+    assertEqual(bad.ok, false);
+    assertEqual(bad.seed, null);
+    assertEqual(input.getAttribute('aria-invalid'), 'true');
+    assert(toast.textContent.includes('whole number'), toast.textContent);
+
+    input.value = '2147483648';
+    assertEqual(resolveStartSeed().ok, false, 'out-of-range seed must be rejected');
+    assertEqual(input.getAttribute('aria-invalid'), 'true');
+
+    input.value = '';
+    const blank = resolveStartSeed();
+    assertEqual(blank.ok, true);
+    assertEqual(blank.seed, null);
+    assert(!input.hasAttribute('aria-invalid'));
+
+    input.value = '4242';
+    const valid = resolveStartSeed();
+    assertEqual(valid.ok, true);
+    assertEqual(valid.seed, 4242);
+    assert(!input.hasAttribute('aria-invalid'));
+  } finally {
+    input.value = savedValue;
+    if (savedInvalid === null) input.removeAttribute('aria-invalid');
+    else input.setAttribute('aria-invalid', savedInvalid);
+  }
 });
 
 test('menus: police raid alert shows the cop count, then hides', () => {
@@ -198,13 +263,13 @@ test('menus: end banners show the winning and the local Boss portrait', () => {
   try {
     showVictoryBanner({ faction: Faction.RIVAL_1, summary: 'Bratva takes the city.' });
     assert(
-      victoryImg.src.endsWith('/docs/assets/portraits/bratva.png'),
+      victoryImg.src.endsWith('/docs/assets/portraits/russian.png'),
       `unexpected victory portrait: ${victoryImg.src}`
     );
 
     showDefeatBanner();
     assert(
-      defeatImg.src.endsWith('/docs/assets/portraits/cosa-nostra.png'),
+      defeatImg.src.endsWith('/docs/assets/portraits/american.png'),
       `unexpected defeat portrait: ${defeatImg.src}`
     );
   } finally {
@@ -417,6 +482,7 @@ test('menus: in-game restarts reopen the prior play context', () => {
 });
 
 test('menus: setup tabs toggle panels, CTA and the Play shortcut target', () => {
+  const savedNet = state.net;
   const ids = [
     'setup-panel-manual',
     'setup-panel-play',
@@ -465,11 +531,16 @@ test('menus: setup tabs toggle panels, CTA and the Play shortcut target', () => 
     assertEqual(els[7].scrollTop, 0, 'tab switch should reset the scroll position');
     assertEqual(tabs[1].getAttribute('aria-selected'), 'true');
 
+    state.net = { setMode() {} };
+    els[6].disabled = true;
+    els[6].textContent = 'Create Room First';
     setSetupTab('host');
     assert(!els[2].classList.contains('hidden'), 'host panel visible on host');
     assert(els[3].classList.contains('hidden'), 'join panel hidden on host');
     assert(!els[4].classList.contains('hidden'), 'settings visible on host');
     assert(els[8].classList.contains('hidden'), 'single name hidden on host');
+    assert(els[6].disabled, 'host tab must not enable launch before a room exists');
+    assertEqual(els[6].textContent, 'Create Room First', 'lobby prompt must not be overwritten');
 
     setSetupTab('join');
     assert(els[2].classList.contains('hidden'), 'host panel hidden on join');
@@ -478,6 +549,7 @@ test('menus: setup tabs toggle panels, CTA and the Play shortcut target', () => 
     assert(els[5].classList.contains('hidden'), 'CTA hidden on join');
     assertEqual(tabs[3].getAttribute('aria-selected'), 'true');
   } finally {
+    state.net = savedNet;
     for (const el of [...els, ...tabs]) el.remove();
   }
 });

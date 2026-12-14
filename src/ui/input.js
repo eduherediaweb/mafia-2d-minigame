@@ -31,6 +31,62 @@ import {
 } from './hud.js';
 import { showToast } from './menus.js';
 
+const BLOCKING_OVERLAYS = [
+  'setup-modal',
+  'victory-banner',
+  'defeat-banner',
+  'disconnect-banner',
+  'police-victory-notice',
+  'tutorial-welcome',
+  'tutorial-complete',
+];
+
+function isTextEntryTarget(target) {
+  if (!target || typeof target.tagName !== 'string') return false;
+  const tag = target.tagName.toUpperCase();
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable === true
+  );
+}
+
+function isBlockingOverlayOpen() {
+  for (const id of BLOCKING_OVERLAYS) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) return true;
+  }
+  return false;
+}
+
+/** HUD label for the SFX toggle, kept readable after clicking. */
+export function formatSoundButtonLabel(enabled) {
+  return `\u{1F50A} SFX: ${enabled ? 'ON' : 'OFF'}`;
+}
+
+/** Spectator follow: activate a leaderboard row from a click or keyboard event. */
+export function activateFactionRow(event, actions = {}) {
+  if (!state.isSpectating) return false;
+  const row = event.target && typeof event.target.closest === 'function'
+    ? event.target.closest('[data-faction]')
+    : null;
+  if (!row) return false;
+  const follow = actions.toggleFollow || toggleSpectateFollow;
+  const refresh = actions.refreshHUD || updateHUD;
+  follow(row.getAttribute('data-faction'));
+  refresh();
+  return true;
+}
+
+/** Enter/Space activation for the keyboard-focusable spectator rows. */
+export function handleFactionRowKeyDown(event, actions = {}) {
+  if (event.key !== 'Enter' && event.key !== ' ') return false;
+  event.preventDefault();
+  event.stopPropagation();
+  return activateFactionRow(event, actions);
+}
+
 export function initInput() {
 function releaseSpectateFollow() {
   if (state.isSpectating) state.spectateFollowFaction = null;
@@ -195,6 +251,8 @@ function buyFromMenu(action) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isTextEntryTarget(e.target) || isBlockingOverlayOpen()) return;
   getAudioCtx();
   const k = e.key.toLowerCase();
   const wasDown = state.keys.has(k);
@@ -211,7 +269,7 @@ window.addEventListener('keydown', (e) => {
     const target = aimTarget();
     requestAttack(target.x, target.y);
   }
-  if (k === 'q') requestBuyArmor();
+  if (k === 'q' && !wasDown) requestBuyArmor();
   if (k === 't' && !wasDown) requestBuyAmmo();
   if (k === 'y' && !wasDown) requestBuyMolotov();
   if (k === 'r' && !wasDown) requestReload();
@@ -439,13 +497,12 @@ bindCapPresets('underboss', UnitRank.UNDERBOSS);
 document.getElementById('btn-management-collapse')?.addEventListener('click', () => toggleCrewPanel());
 document.getElementById('btn-faction-collapse')?.addEventListener('click', () => toggleFactionBoard());
 
-// Spectator follow: click a leaderboard row to lock the camera on that Boss.
-document.getElementById('faction-board-body')?.addEventListener('click', (e) => {
-  if (!state.isSpectating) return;
-  const row = e.target.closest('[data-faction]');
-  if (!row) return;
-  toggleSpectateFollow(row.getAttribute('data-faction'));
-  updateHUD();
+// Spectator follow: click or keyboard-activate a leaderboard row.
+document.getElementById('faction-board-body')?.addEventListener('click', (event) => {
+  activateFactionRow(event);
+});
+document.getElementById('faction-board-body')?.addEventListener('keydown', (event) => {
+  handleFactionRowKeyDown(event);
 });
 
 document.getElementById('btn-police-alert-toggle')?.addEventListener('click', () => {
@@ -614,7 +671,7 @@ document.getElementById('btn-toggle-music').addEventListener('click', (e) => {
 
 document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
   const enabled = setSoundEnabled(!isSoundEnabled());
-  e.target.textContent = 'ðŸ”Š SFX: ' + (enabled ? 'ON' : 'OFF');
+  e.target.textContent = formatSoundButtonLabel(enabled);
 });
 
 on('match:initialized', () => {

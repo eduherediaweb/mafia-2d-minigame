@@ -66,6 +66,32 @@ test('ui: top bar separates brand, critical telemetry and session controls', asy
   );
 });
 
+test('ui: interface copy keeps the readable muted-text floor', async () => {
+  const html = await fetchIndexHtml();
+  assert(
+    !/text-zinc-(?:500|600)\b/.test(html),
+    'index.html must not use text-zinc-500/600 for readable interface copy'
+  );
+
+  for (const file of ['hud.js', 'lobbyUI.js', 'menus.js']) {
+    const response = await fetch(`../src/ui/${file}`, { cache: 'no-store' });
+    assert(response.ok, `${file} fetch failed: ${response.status}`);
+    const source = await response.text();
+    assert(
+      !/text-zinc-(?:500|600)\b/.test(source),
+      `${file} must keep readable text at zinc-400 or brighter`
+    );
+  }
+
+  const cssResponse = await fetch('../styles.css', { cache: 'no-store' });
+  assert(cssResponse.ok, `styles.css fetch failed: ${cssResponse.status}`);
+  const css = await cssResponse.text();
+  assert(
+    !/^\s*color:\s*#(?:71717a|52525b)\s*;/im.test(css),
+    'styles.css must not set readable text to the old zinc-500/600 values'
+  );
+});
+
 test('ui: crew panel exposes switches, cap hit targets and tier accents', async () => {
   const html = await fetchIndexHtml();
   const doc = new DOMParser().parseFromString(html, 'text/html');

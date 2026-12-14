@@ -9,7 +9,7 @@ multiplayer** match where each human controls a rival family.
 bundler, no server. The GitHub Pages artifact in `docs/` is produced by minifying each
 source module with esbuild (no bundling).
 
-**Current version:** `0.17.0` — playable, in active development.
+**Current version:** `0.20.3` — playable, in active development.
 
 See [Documentation](#documentation) for the capability index, balance reference, AI tactics,
 architecture, release plan and contribution rules.

@@ -20,18 +20,28 @@ test('factionArt: org ids map to kebab-case asset slugs', () => {
 
 test('factionArt: only shipped orgs resolve to a portrait file', () => {
   assert(hasPortrait({ id: 'BRATVA' }));
-  assert(!hasPortrait({ id: 'CARTEL' }));
+  assert(hasPortrait({ id: 'CARTEL' }));
+  assert(hasPortrait({ id: 'NDRANGHETA' }));
+  assert(hasPortrait({ id: 'NIGERIAN_AYE' }));
+  assert(!hasPortrait({ id: 'MOCRO_MAFFIA' }));
   assert(!hasPortrait({ id: 'POLICE' }));
   assert(!hasPortrait(null));
   assert(!hasPortrait({}));
 
   const url = portraitUrl({ id: 'TRIADS' });
-  assert(url.endsWith('/docs/assets/portraits/triads.png'), `unexpected portrait URL: ${url}`);
+  assert(url.endsWith('/docs/assets/portraits/chinese.png'), `unexpected portrait URL: ${url}`);
+  assert(
+    portraitUrl({ id: 'CARTEL' }).endsWith('/docs/assets/portraits/mexican.png'),
+    'cartel must use the country filename'
+  );
+  assert(
+    portraitUrl({ id: 'NDRANGHETA' }).endsWith('/docs/assets/portraits/italian.png'),
+    'Ndrangheta must use the country filename'
+  );
 });
 
 test('factionArt: missing art, Police and Neutral fall back to the inline bust', () => {
-  assertEqual(portraitUrl({ id: 'CARTEL' }), FALLBACK_BUST);
-  assertEqual(portraitUrl({ id: 'NDRANGHETA' }), FALLBACK_BUST);
+  assertEqual(portraitUrl({ id: 'MOCRO_MAFFIA' }), FALLBACK_BUST);
   assertEqual(portraitUrl({ id: 'POLICE' }), FALLBACK_BUST);
   assertEqual(portraitUrl({}), FALLBACK_BUST);
   assertEqual(portraitUrl(null), FALLBACK_BUST);
@@ -55,12 +65,12 @@ test('factionArt: portrait tiles clip the image and ring it with the seat accent
 
   const img = tile.querySelector('img');
   assert(img, 'tile must contain an image');
-  assert(img.src.endsWith('/docs/assets/portraits/bratva.png'), `unexpected src: ${img.src}`);
+  assert(img.src.endsWith('/docs/assets/portraits/russian.png'), `unexpected src: ${img.src}`);
   assert(img.className.includes('object-cover'));
 });
 
 test('factionArt: dim tiles stay dim and unshipped orgs use the fallback', () => {
-  const tile = portraitTile({ id: 'CARTEL', accent: '#14b8a6' }, { sizeClass: 'w-6 h-6', dim: true });
+  const tile = portraitTile({ id: 'MOCRO_MAFFIA', accent: '#14b8a6' }, { sizeClass: 'w-6 h-6', dim: true });
   assert(tile.className.includes('opacity-60'));
   assert(tile.className.includes('w-6'));
   assertEqual(tile.querySelector('img').src, FALLBACK_BUST);
@@ -71,7 +81,7 @@ test('factionArt: setPortraitImage swaps and clears an existing image', () => {
   document.body.append(img);
   try {
     setPortraitImage(img, { id: 'YAKUZA' });
-    assert(img.src.endsWith('/docs/assets/portraits/yakuza.png'), `unexpected src: ${img.src}`);
+    assert(img.src.endsWith('/docs/assets/portraits/japanese.png'), `unexpected src: ${img.src}`);
     assert(!img.classList.contains('hidden'));
 
     setPortraitImage(img, null);

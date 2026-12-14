@@ -161,6 +161,21 @@ test('hud: updateHUD writes HP, armor, cash, clock and territory stats', () => {
   );
 });
 
+test('hud: unchanged leaderboard keeps its existing DOM nodes', () => {
+  withHudState({}, () => {
+    updateHUD();
+    const body = document.getElementById('faction-board-body');
+    const firstRow = body.querySelector('.faction-row');
+    assert(firstRow, 'leaderboard rows should render');
+    updateHUD();
+    assertEqual(
+      body.querySelector('.faction-row'),
+      firstRow,
+      'an unchanged leaderboard must not be rebuilt'
+    );
+  });
+});
+
 test('hud: heat display floors so it matches raid thresholds', () => {
   withHudState({ factionKillHeat: { [Faction.PLAYER]: 0.9 } }, () => {
     updateHUD();
