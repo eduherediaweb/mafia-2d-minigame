@@ -1,6 +1,6 @@
 # Capabilities
 
-Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.2`). Every row has a
+Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.3`). Every row has a
 stable ID (`CAP-01` …) so other documents can reference a capability without restating it.
 IDs are stable labels, not a sequence: rows are grouped by area.
 
@@ -52,7 +52,7 @@ commit as the capability; do not list unshipped ideas here.
 
 | ID | Capability | What it covers | Where |
 |---|---|---|---|
-| CAP-19 | HUD and radar | Boss/economy telemetry, crew management, action bar with cooldowns, faction leaderboard, and a 168 px / 672 px city radar with owner-tinted landmark glyphs. | `ARCHITECTURE.md` (UI); `src/ui/hud.js`; `src/render/minimapLayout.js` |
+| CAP-19 | HUD and radar | Boss/economy telemetry, crew management, action bar with cooldowns, faction leaderboard, and a 168 px / 672 px city radar with owner-tinted landmark glyphs. HUD and Field Manual muted copy stays at a readable zinc-400 floor on the near-black surfaces. | `ARCHITECTURE.md` (UI); `src/ui/hud.js`; `src/render/minimapLayout.js`; `styles.css` |
 | CAP-20 | Match summary and rematch | Winner-first end screen with a per-faction scoreboard and a same-seed rematch. | `ARCHITECTURE.md` (UI); `PLAN.md` (`0.11.0`); `src/ui/menus.js` |
 | CAP-21 | Spectator mode | Follow a boss from the leaderboard (click, Enter or Space) or pan to a live-feed event, release with WASD/arrows or right-click, and 1×/2×/4× speed in single-player. | `ARCHITECTURE.md` (Composition root, UI); `src/main.js`; `src/ui/input.js` |
 | CAP-22 | Combat presentation and audio | Directional blood, decals, corpses and fire FX; synthesized stereo SFX with reverb, distinct gun reports, screams and crackle; static soundtrack playlist. | `ARCHITECTURE.md` (Audio, Rendering); `PERFORMANCE.md` (Blood & corpse budget); `src/audio/`, `src/render/` |

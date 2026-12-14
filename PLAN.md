@@ -84,6 +84,11 @@ the executable plan; do not duplicate the architecture description here.
   7 Soldiers per tick. Full-map ceilings are 31/121/261/436/661 at 5/10/15/20/25.
   Equipment shops are limited to owned active Safehouses, Armories and Precincts; AI bosses
   that need gear path to the nearest of those.
+- **`0.20.3` — DONE:** interface readability pass. Muted HUD, Field Manual and lobby copy
+  moved from the barely visible zinc-500/600 range to a consistent zinc-400 floor on the
+  near-black surfaces; setup metadata, crew labels, leaderboard headers, changelog dates,
+  empty states and order scopes now clear 4.5:1 contrast without turning secondary text into
+  primary white.
 - **`0.20.2` — DONE:** feedback and HUD efficiency pass. Clipboard actions use the async
   clipboard with a checked `execCommand` fallback, so seed/invite copy only reports success
   when the write lands; spectator leaderboard rows activate with Enter/Space and keep focus

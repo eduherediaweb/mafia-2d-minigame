@@ -726,6 +726,10 @@ camera-distance attenuated for every unit.
 
 ## UI
 
+Readable interface copy uses a **zinc-400 floor** (`#a1a1aa`) on the near-black panels; body
+copy steps up to zinc-300/200 and primary values stay near-white. Avoid zinc-500/600 for
+labels, metadata or empty states.
+
 - `ui/hud.js`: primary boss/economy status, collapsible crew management panel (per-rank
   living counts, caps, recruit costs, Treasury / Income / Expenses widgets), collapsible faction leaderboard
   (turf, kills, deaths, police heat). The leaderboard rebuild is signature-gated, so an

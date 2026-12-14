@@ -185,6 +185,9 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
       when copy is blocked, the seed or invite code is shown instead.
 - [ ] Spectator leaderboard: Tab to a row and press Enter or Space to follow that Boss; focus
       is not lost on the next HUD tick.
+- [ ] Readability: at 100% zoom, the Crew Management summary/limits, leaderboard headers,
+      setup metadata, Field Manual notes and empty states are readable on the dark panels
+      without relying on white text.
 
 ### Boss portraits
 

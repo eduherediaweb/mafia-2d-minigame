@@ -219,7 +219,7 @@
             <kbd class="mgmt-key" aria-hidden="true">C</kbd>
             <span id="btn-build-safehouse-text">Build</span>
           </button>
-          <div id="mgmt-safehouse-status" class="mt-1 text-[9px] leading-tight text-zinc-500">
+          <div id="mgmt-safehouse-status" class="mt-1 text-[9px] leading-tight text-zinc-400">
             Stand on your own turf
           </div>
         </div>
@@ -489,7 +489,7 @@
       <div class="faction-board-header">
         <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-300">Faction Leaderboard</span>
         <div class="flex items-center gap-1.5">
-          <span id="faction-count-label" class="text-[9px] font-mono text-zinc-600"></span>
+          <span id="faction-count-label" class="text-[9px] font-mono text-zinc-400"></span>
           <button id="btn-faction-collapse" type="button" class="hud-icon-btn"
                   aria-expanded="true" aria-controls="faction-board-body"
                   aria-label="Collapse faction leaderboard" title="Collapse / expand leaderboard">▴</button>
@@ -544,7 +544,7 @@
         <!-- Modal Header -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <span id="modal-version-label" class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-400/90"></span>
-          <span class="text-[10px] font-mono text-zinc-500">4 SYNDICATES · 1 CITY</span>
+          <span class="text-[10px] font-mono text-zinc-400">4 SYNDICATES · 1 CITY</span>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 mb-2">
           <h2 class="font-display-mafia text-4xl sm:text-5xl title-gold-chrome leading-none">
@@ -582,7 +582,7 @@
                 <label for="single-boss-name" class="text-xs font-bold uppercase tracking-wider text-emerald-300">
                   Your Boss Name
                 </label>
-                <span class="text-[10px] font-mono text-zinc-500">Single Player</span>
+                <span class="text-[10px] font-mono text-zinc-400">Single Player</span>
               </div>
               <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                 <input
@@ -598,7 +598,7 @@
                   <span class="text-[10px] leading-none text-zinc-300"><span class="font-bold text-zinc-100">Spectate</span> AI-only</span>
                 </label>
               </div>
-              <p class="text-[10px] text-zinc-500">
+              <p class="text-[10px] text-zinc-400">
                 Shown as <span class="font-mono text-zinc-300">Boss &lt;Player&gt; (Syndicate)</span>. Spectate runs all 2–4 factions under AI; you only watch and pan the camera.
               </p>
             </div>
@@ -622,7 +622,7 @@
               <div id="mp-host-room-details" class="hidden space-y-2 pt-1 border-t border-zinc-800">
                 <div class="flex items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5">
                   <div class="overflow-hidden">
-                    <div class="text-[10px] text-zinc-500 uppercase font-bold">Invite Code</div>
+                    <div class="text-[10px] text-zinc-400 uppercase font-bold">Invite Code</div>
                     <div id="mp-room-code-display" class="font-mono text-xs font-bold text-amber-300 truncate">—</div>
                   </div>
                   <button type="button" id="btn-mp-copy-invite" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/60 text-amber-200 text-[11px] font-bold px-2.5 py-1 rounded transition whitespace-nowrap">
@@ -696,7 +696,7 @@
                   <div class="font-bold text-sky-300 uppercase tracking-wider text-[10px]">
                     How Multiplayer Works (2–4 Players)
                   </div>
-                  <span class="text-[9px] font-mono text-zinc-500">EASY SETUP</span>
+                  <span class="text-[9px] font-mono text-zinc-400">EASY SETUP</span>
                 </div>
                 <p class="text-zinc-400 leading-relaxed">
                   One player hosts the city and everyone else joins with a short invite code or link. Each player controls their own Boss and fights for turf. Boss labels read <span class="font-mono">Boss &lt;Name&gt; (Syndicate)</span> — unnamed humans default to Player1–Player4 and AI seats to AI 1–AI N.
@@ -822,9 +822,9 @@
               <div id="crew-limits-card" class="bg-zinc-950/90 border border-zinc-800 rounded-xl p-3.5 xl:col-span-2">
                 <div class="flex items-center justify-between mb-1">
                   <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Crew Limits</span>
-                  <span class="text-[9px] font-mono text-zinc-500">MAX PER RANK</span>
+                  <span class="text-[9px] font-mono text-zinc-400">MAX PER RANK</span>
                 </div>
-                <p class="text-[10px] text-zinc-500 leading-relaxed mb-2.5">
+                <p class="text-[10px] text-zinc-400 leading-relaxed mb-2.5">
                   Controlled turf and Safehouses set the ceiling: each neighborhood supports 1
                   crew and each active Safehouse adds 3. Lower any rank to keep this match's
                   crews smaller.
@@ -834,32 +834,32 @@
                   <div>
                     <div class="flex items-center justify-between">
                       <span class="text-[11px] font-bold text-[#e6b07c]"><span id="setup-rank-soldier">Soldato</span></span>
-                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-soldier-value">183</span><span id="setup-cap-soldier-max" class="text-zinc-500"> / 183</span></span>
+                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-soldier-value">183</span><span id="setup-cap-soldier-max" class="text-zinc-400"> / 183</span></span>
                     </div>
                     <input id="setup-cap-soldier" type="range" min="0" max="183" value="183" step="1" class="w-full accent-emerald-400 cursor-pointer" aria-label="Maximum Soldiers" />
-                    <div class="flex justify-between text-[9px] font-mono text-zinc-500"><span>min 0</span><span id="setup-cap-soldier-ceiling">full-map max 183</span></div>
+                    <div class="flex justify-between text-[9px] font-mono text-zinc-400"><span>min 0</span><span id="setup-cap-soldier-ceiling">full-map max 183</span></div>
                   </div>
 
                   <div>
                     <div class="flex items-center justify-between">
                       <span class="text-[11px] font-bold text-[#e5e7eb]"><span id="setup-rank-captain">Caporegime</span></span>
-                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-captain-value">52</span><span id="setup-cap-captain-max" class="text-zinc-500"> / 52</span></span>
+                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-captain-value">52</span><span id="setup-cap-captain-max" class="text-zinc-400"> / 52</span></span>
                     </div>
                     <input id="setup-cap-captain" type="range" min="0" max="52" value="52" step="1" class="w-full accent-zinc-300 cursor-pointer" aria-label="Maximum Captains" />
-                    <div class="flex justify-between text-[9px] font-mono text-zinc-500"><span>min 0</span><span id="setup-cap-captain-ceiling">full-map max 52</span></div>
+                    <div class="flex justify-between text-[9px] font-mono text-zinc-400"><span>min 0</span><span id="setup-cap-captain-ceiling">full-map max 52</span></div>
                   </div>
 
                   <div>
                     <div class="flex items-center justify-between">
                       <span class="text-[11px] font-bold text-[#fcd34d]"><span id="setup-rank-underboss">Sottocapo</span></span>
-                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-underboss-value">26</span><span id="setup-cap-underboss-max" class="text-zinc-500"> / 26</span></span>
+                      <span class="text-[11px] font-mono font-extrabold text-zinc-100"><span id="setup-cap-underboss-value">26</span><span id="setup-cap-underboss-max" class="text-zinc-400"> / 26</span></span>
                     </div>
                     <input id="setup-cap-underboss" type="range" min="0" max="26" value="26" step="1" class="w-full accent-amber-400 cursor-pointer" aria-label="Maximum Underbosses" />
-                    <div class="flex justify-between text-[9px] font-mono text-zinc-500"><span>min 0</span><span id="setup-cap-underboss-ceiling">full-map max 26</span></div>
+                    <div class="flex justify-between text-[9px] font-mono text-zinc-400"><span>min 0</span><span id="setup-cap-underboss-ceiling">full-map max 26</span></div>
                   </div>
                 </div>
                 <div class="mt-2.5 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[10px]">
-                  <span class="text-zinc-500">Full-map crew cap at these limits</span>
+                  <span class="text-zinc-400">Full-map crew cap at these limits</span>
                   <span id="setup-crew-total" class="font-mono font-bold text-emerald-300">261</span>
                 </div>
               </div>
@@ -883,7 +883,7 @@
                   class="w-full accent-sky-400 cursor-pointer mb-1.5"
                 />
 
-                <div class="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
                   <span>10s (Turbo)</span>
                   <span>20s (Normal)</span>
                   <span>30s (Slow)</span>
@@ -922,7 +922,7 @@
                     <label for="world-seed-input" class="text-xs font-bold uppercase tracking-wider text-sky-300">
                       World Seed
                     </label>
-                    <span id="last-world-seed" class="block text-[10px] font-mono text-zinc-500">Last: —</span>
+                    <span id="last-world-seed" class="block text-[10px] font-mono text-zinc-400">Last: —</span>
                   </div>
                   <input
                     id="world-seed-input"
@@ -936,7 +936,7 @@
                     <button type="button" id="btn-copy-seed" class="bg-sky-900/60 hover:bg-sky-800/70 border border-sky-600/60 text-sky-200 text-[11px] font-bold px-2.5 rounded-lg transition">Copy</button>
                   </div>
                 </div>
-                <p class="text-[10px] text-zinc-500 mt-1.5">Optional. Enter a whole number from 0 to 2147483647, or leave blank for a random seed. The host or single-player chooses; guests adopt the host's seed.</p>
+                <p class="text-[10px] text-zinc-400 mt-1.5">Optional. Enter a whole number from 0 to 2147483647, or leave blank for a random seed. The host or single-player chooses; guests adopt the host's seed.</p>
               </div>
             </div>
           </div>
@@ -1055,8 +1055,8 @@
               <span class="manual-section-hint">SHORTCUTS · WEAPONS · SYNDICATES · CREWS · POLICE</span>
             </div>
             <div class="flex items-center justify-between border-b border-zinc-800 pb-1.5">
-              <span class="text-[10px] font-mono text-zinc-500">DEEP REFERENCE</span>
-              <span class="text-[10px] font-mono text-zinc-500">FIELD MANUAL</span>
+              <span class="text-[10px] font-mono text-zinc-400">DEEP REFERENCE</span>
+              <span class="text-[10px] font-mono text-zinc-400">FIELD MANUAL</span>
             </div>
 
             <div class="manual-section">
@@ -1541,15 +1541,15 @@
                 <div class="manual-kicker">Crew, Economy & Police</div>
                 <span class="manual-section-hint">SUPPORT · UPKEEP · HEAT · TIMING</span>
               </div>
-              <p class="text-[10px] text-zinc-500 leading-relaxed">
+              <p class="text-[10px] text-zinc-400 leading-relaxed">
                 Hire is one-time; upkeep is paid every hour. Each of the eight playable syndicates uses its own titles for the shared ranks (Boss, Pakhan, Sottocapo…), while the stat pipeline is identical. Crew support comes from territory and Safehouses: each owned turf supports 1 crew and each active Safehouse adds 3 — 31 crew on a full 5×5, 121 on 10×10, 261 on 15×15 and 661 on 25×25. The split is 1 Underboss / 2 Captains / 7 Soldiers per 10 crew, so the opening four crew are Soldiers. Lower each rank's ceiling in Crew Limits and set your own recruitment target in Crew Management. The economy widgets show Treasury, Income and Expenses. Income is center-weighted: downtown blocks pay more than corners inside the same Low/Mid/High tier, and every block including your starting HQ uses the same seeded roll. Each hour crew and Safehouse upkeep are paid first, then turf administration (light at first, up to 55% on a full map), crew corruption (0–50% as you fill the crew cap) and a 30% legal &amp; administration take on what remains. Owned landmarks add attention heat before the precinct shield: Casino +2, Bank +1.5, Armory +1, Precinct +0.5.
               </p>
 
-              <p class="text-[10px] text-zinc-500 leading-relaxed">
+              <p class="text-[10px] text-zinc-400 leading-relaxed">
                 <b class="text-zinc-300">Reinforcements:</b> every faction starts with four free Soldiers. Each hourly tick can recruit at most <b>1 Underboss, 2 Captains and 7 Soldiers per active Safehouse</b>, filling the most under-filled rank. Recruits spawn only at active Safehouses, round-robin across your safehouse queue. Build one with C on a secure owned turf: 2× the turf's income, 3 ticks, 15% of that income per tick in upkeep, limit one HQ plus one per 15 owned blocks (max 12). One project at a time; a Safehouse with enemies or an active capture is skipped, and capturing its turf destroys it. If every Safehouse is contested or none exists, recruitment waits.
               </p>
 
-              <p class="text-[10px] text-zinc-500 leading-relaxed">
+              <p class="text-[10px] text-zinc-400 leading-relaxed">
                 <b class="text-zinc-300">Police heat:</b> heat is your share of the map plus kill heat, clamped to 0–100. Kill heat is capped at +20; smaller maps heat up faster while larger maps cool faster. Owning every precinct multiplies heat by 0.5625×; owning the whole map always forces 100%. At 30%+ the next hourly tick sends a raid: 2 cops per selected block, +2 per extra 10% heat, hitting 1–5 owned turfs depending on map size. Target blocks are weighted random; defenders and enemies make a block more likely, so baiting every raid is not possible. At 60%+ Special Force units join (450 HP, 300 armor, MP9); hordes repeat every 2 × grid-side ticks while heat stays high. The targeted player sees a 10-second POLICE alert; there is no bribe. Cops and Special Force are hostile to every syndicate, never use knives, and capture turf to Neutral. Losing a precinct at 30%+ heat triggers one immediate reprisal raid that consumes the normal cooldown. If police wipe out every syndicate unit, they win.
               </p>
 
@@ -1586,6 +1586,11 @@
                 <span class="manual-section-hint">LAST 10 IMPORTANT RELEASES</span>
               </div>
               <ol class="manual-changelog-list">
+                <li>
+                  <span class="manual-changelog-date">2026-12-14</span>
+                  <span class="manual-changelog-version">0.20</span>
+                  <span>Interface text readability pass: muted labels, setup metadata, crew panels, leaderboard headers and Field Manual notes use a clearer contrast floor.</span>
+                </li>
                 <li>
                   <span class="manual-changelog-date">2026-12-14</span>
                   <span class="manual-changelog-version">0.20</span>
@@ -1630,11 +1635,6 @@
                   <span class="manual-changelog-date">2026-12-08</span>
                   <span class="manual-changelog-version">0.14</span>
                   <span>21×21 blocks, landmark facades, layered economy, turf-supported crews, per-Safehouse recruitment and AI shop trips.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-12-08</span>
-                  <span class="manual-changelog-version">0.13</span>
-                  <span>Territory-supported crew caps, layered economy overhead and buildable Safehouse spawn points.</span>
                 </li>
               </ol>
             </div>
