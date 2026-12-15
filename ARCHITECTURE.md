@@ -643,6 +643,10 @@ per-snapshot unit index (O(n) lookups). Chunk deltas and NAT/TURN work are track
 sheets under `docs/assets/noir/` independently of the match. The shared `assetUrl`
 helper reads the page's `asset-base` metadata for development and packaged builds.
 Until a sheet decodes, or if it fails, the affected layer uses its canvas fallback.
+Where available, the loader decodes each WebP blob into an ImageBitmap before
+its first draw. Other browsers use an HTML image. After match setup, browsers
+with idle callbacks prepare the active crews' colour variants in short batches
+in the existing figure cache. Any missing variant can still be drawn on demand.
 Art and cache state stay local to the renderer. The camera, controls and radar use
 CSS pixels. The canvas samples up to twice per axis, reducing extra samples above
 8,294,400 backing pixels and always keeping at least one sample per CSS pixel.

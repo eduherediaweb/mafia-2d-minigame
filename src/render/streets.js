@@ -13,7 +13,7 @@ export function materialTile(index, tint = '') {
   const key = index + tint;
   if (tiles.has(key)) return tiles.get(key);
   const tile = document.createElement('canvas');
-  const size = sheet.naturalWidth / 2;
+  const size = sheet.width / 2;
   tile.width = tile.height = size;
   const g = tile.getContext('2d');
   g.drawImage(sheet, (index % 2) * size, Math.floor(index / 2) * size, size, size, 0, 0, size, size);

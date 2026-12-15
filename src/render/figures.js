@@ -1,6 +1,6 @@
 // Screen-aligned, foot-anchored figures. Sheet columns identify organizations,
 // rows are separate front/back paintings. Match state never contains art data.
-import { art } from './art.js';
+import { art, preloadArt } from './art.js';
 
 const organizations = [
   'COSA_NOSTRA', 'BRATVA', 'YAKUZA', 'TRIADS',
@@ -34,6 +34,35 @@ const frames = {
 
 const cache = new Map();
 const MAX_FIGURES = 96;
+let warmup;
+
+// Spread crew recolouring over idle periods. A new match supersedes any
+// pending work. Visible figures can still be requested immediately.
+export async function prepareCrew(teams) {
+  if (typeof requestIdleCallback !== 'function') return;
+  const pending = [];
+  warmup = pending;
+  await preloadArt();
+  if (warmup !== pending) return;
+  for (const { id, coat, skins } of teams) {
+    for (const skinColor of skins) {
+      for (let unitId = 0; unitId < (id === 'COSA_NOSTRA' ? 3 : 1); unitId++) {
+        const config = { orgId: id, coatColor: coat, skinColor, unitId };
+        pending.push([config, false], [config, true]);
+      }
+    }
+  }
+  function fill(deadline) {
+    if (warmup !== pending) return;
+    const end = performance.now() + 2;
+    while (pending.length && deadline.timeRemaining() > 1 && performance.now() < end) {
+      figureFor(...pending.pop());
+    }
+    if (pending.length) requestIdleCallback(fill);
+    else warmup = null;
+  }
+  requestIdleCallback(fill);
+}
 
 function rgb(hex) {
   const packed = parseInt(hex.slice(1), 16);

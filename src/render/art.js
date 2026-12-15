@@ -14,16 +14,27 @@ const sheets = [
 const images = new Map();
 let loading;
 
+// Decode compressed pixels before the first canvas draw, including when a
+// sheet is reused by several offscreen canvases for roofs or crew colours.
+async function loadSheet(url) {
+  if (typeof createImageBitmap === 'function') {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Missing artwork');
+    return createImageBitmap(await response.blob());
+  }
+  const sprite = new Image();
+  sprite.src = url;
+  await sprite.decode();
+  return sprite;
+}
+
 /** Start during setup. Each sheet replaces its canvas fallback as it becomes available. */
 export function preloadArt() {
   if (typeof Image === 'undefined') return Promise.resolve(false);
   if (!loading) {
     loading = Promise.all(sheets.map(async name => {
-      const sprite = new Image();
-      sprite.src = assetUrl(`noir/${name}.webp`);
       try {
-        await sprite.decode();
-        images.set(name, sprite);
+        images.set(name, await loadSheet(assetUrl(`noir/${name}.webp`)));
         return true;
       } catch {
         // A missing file or unsupported format must never prevent a match.
