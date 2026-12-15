@@ -43,6 +43,16 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] Lose every active Safehouse: Crew Management warns `Recruitment halted`, the event feed reports the loss, and the local faction gets a toast. Existing units still follow Expand/Defend; no new recruits spawn.
 - [ ] Move: WASD + right-click-to-move + minimap right-click.
 - [ ] Single-player setup has a Boss Name defaulting to `Player`; the label reads `Boss <Player> (American Mafia)`.
+- [ ] On both the development page and `/docs/`, start a default match with seed
+  `19819`. At dusk check the lamp reflections on the raised avenue, the river on
+  the left, the brick entrance and the Boss in a fedora. All twelve WebP sheets
+  load locally. Turn, walk north and south, then check the coat color, hand position,
+  ground contact and nameplate. Confirm the radar covers the same streets at 1× and 2×.
+  Compare the [original](screenshots/waterfront-0.20.3.webp) and
+  [painted waterfront](screenshots/waterfront-0.21.0.webp) at 19:00. Both captures
+  use a 1440 × 820 viewport at 2×. Allow for moving crew and the browser's number format.
+- [ ] With `assets/noir/*.webp` blocked, start a new match and move. The fallback
+  drawing should keep streets, buildings, characters and controls usable.
 - [ ] New Game routing: from a single-player match, New Game opens **Single Player**; after a
   host match it opens **Host Multiplayer**; after a guest match it opens **Join Multiplayer**.
   Tutorial **Back to Field Manual** still opens the Field Manual; **Exit tutorial** opens

@@ -1,5 +1,5 @@
 // Menu tests: toast, banners, map-size preview and faction slot rendering.
-import { test, assert, assertEqual, assertDeepEqual } from './harness.js';
+import { test, assert, expectedDollars, assertEqual, assertDeepEqual } from './harness.js';
 import { Faction } from '../src/config/enums.js';
 import { state } from '../src/core/state.js';
 import {
@@ -365,7 +365,7 @@ test('menus: victory banner names the winner and shows everyone final stats', ()
     assert(rows[0].classList.contains('is-winner'));
     assert(rows[0].textContent.includes('Russian Bratva'));
     assert(rows[0].textContent.includes('Winner'));
-    assert(rows[0].textContent.includes('$3,400'), rows[0].textContent);
+    assert(rows[0].textContent.includes(expectedDollars(3400)), rows[0].textContent);
     assert(rows[0].textContent.includes('2'), rows[0].textContent);
     assert(rows[1].textContent.includes('(You)'));
     assert(rows[1].textContent.includes('Out'));
@@ -595,7 +595,7 @@ test('menus: match impact summary follows grid, tick and income choices', () => 
     assert(summary.includes('121 crew total'), summary);
     assert(summary.includes('10s ticks'), summary);
     assert(summary.includes('turf income per tick'), summary);
-    assert(summary.includes('$1,500'), summary);
+    assert(summary.includes(expectedDollars(1500)), summary);
 
     state.currentIncomeTier = 'LOW';
     updateMatchImpactSummary();
@@ -655,7 +655,7 @@ test('menus: presets apply grid, tick and income together', () => {
     assert(document.getElementById('match-impact-summary').textContent.includes('85 / 24 / 12'));
     assert(document.getElementById('match-impact-summary').textContent.includes('121 crew total'));
     assert(document.getElementById('match-impact-summary').textContent.includes('10s ticks'));
-    assert(document.getElementById('match-impact-summary').textContent.includes('$1,500'));
+    assert(document.getElementById('match-impact-summary').textContent.includes(expectedDollars(1500)));
     assertEqual(
       document.querySelector('.match-preset[data-preset="turbo"]').getAttribute('aria-pressed'),
       'true'
@@ -670,7 +670,7 @@ test('menus: presets apply grid, tick and income together', () => {
     assert(document.getElementById('match-impact-summary').textContent.includes('183 / 52 / 26'));
     assert(document.getElementById('match-impact-summary').textContent.includes('261 crew total'));
     assert(document.getElementById('match-impact-summary').textContent.includes('15s ticks'));
-    assert(document.getElementById('match-impact-summary').textContent.includes('$1,000'));
+    assert(document.getElementById('match-impact-summary').textContent.includes(expectedDollars(1000)));
 
     applyMatchPreset('long');
     assertEqual(document.getElementById('map-size-slider').value, '20');

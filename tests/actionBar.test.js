@@ -1,5 +1,5 @@
 // Action bar tests: cooldown overlays, disabled states and secondary costs.
-import { test, assert, assertEqual } from './harness.js';
+import { test, assert, expectedDollars, assertEqual } from './harness.js';
 import { Faction, LandmarkType, UnitRank } from '../src/config/enums.js';
 import { GLOBAL_STANCE, LOCAL_ORDER, createFactionTactics } from '../src/config/tactics.js';
 import { state } from '../src/core/state.js';
@@ -99,7 +99,7 @@ test('action bar: cooling abilities use transform progress and cooldown state', 
     assertEqual($('btn-buy-armor').dataset.state, 'cooldown');
     assert(progress('cooldown-sprint') > 0, 'sprint cooldown progress');
     assertEqual($('btn-sprint').dataset.state, 'cooldown');
-    assert($('action-status-armor').textContent.includes('$2,000'), $('action-status-armor').textContent);
+    assert($('action-status-armor').textContent.includes(expectedDollars(2000)), $('action-status-armor').textContent);
   });
 });
 
@@ -111,7 +111,7 @@ test('action bar: ready abilities clear progress, expose costs and affordable ar
     assertEqual($('btn-weapon').dataset.state, 'ready');
     assert(!$('btn-buy-armor').classList.contains('is-disabled'), 'armor affordable');
     assertEqual($('btn-buy-armor').dataset.state, 'affordable');
-    assert($('action-status-armor').textContent.includes('$2,000'));
+    assert($('action-status-armor').textContent.includes(expectedDollars(2000)));
     assert(!$('btn-sprint').classList.contains('is-disabled'), 'sprint ready');
     assertEqual(progress('cooldown-sprint'), 0);
     assertEqual($('btn-sprint').dataset.state, 'ready');
@@ -163,7 +163,7 @@ test('action bar: MP9 purchase button and equipped weapon state', () => {
     updateActionBar();
     assert(!$('btn-buy-mp9').classList.contains('is-disabled'), 'MP9 affordable');
     assertEqual($('btn-buy-mp9').dataset.state, 'affordable');
-    assert($('action-status-mp9').textContent.includes('$4,000'));
+    assert($('action-status-mp9').textContent.includes(expectedDollars(4000)));
   });
   withActionState({ cash: 0, weapon: 'pistol' }, () => {
     updateActionBar();
@@ -211,7 +211,7 @@ test('action bar: a knife-only boss shows the knife and can buy the MP9 without 
       assertEqual($('btn-buy-glock').dataset.state, 'affordable');
       assert(!$('btn-buy-mp9').classList.contains('is-disabled'), 'MP9 buyable without the Glock');
       assertEqual($('btn-buy-mp9').dataset.state, 'affordable');
-      assertEqual($('action-status-mp9').textContent, '$4,000');
+      assertEqual($('action-status-mp9').textContent, expectedDollars(4000));
       assert($('btn-buy-ammo').classList.contains('is-disabled'), 'no ammo without a gun');
       assertEqual($('action-status-ammo').textContent, 'NO GUN');
     }

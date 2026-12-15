@@ -350,7 +350,7 @@ export class DistrictChunk {
     return Faction.NEUTRAL;
   }
 
-  drawGroundDirect(targetCtx, originX, originY, viewLeft, viewRight, viewTop, viewBottom, grainTile = null) {
+  drawGroundDirect(targetCtx, originX, originY, viewLeft, viewRight, viewTop, viewBottom, grainTile = null, surfaces = null) {
     const seed = Number(this.generation.seed ?? 1) >>> 0;
     const grainPattern = grainTile && targetCtx.createPattern
       ? targetCtx.createPattern(grainTile, 'repeat')
@@ -368,7 +368,7 @@ export class DistrictChunk {
         const wy = originY + ly * TILE_SIZE;
 
         if (tile === TileType.ASPHALT) {
-          targetCtx.fillStyle = ASPHALT_COLOR;
+          targetCtx.fillStyle = surfaces?.asphalt || ASPHALT_COLOR;
           targetCtx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
           if (grainPattern) {
             targetCtx.fillStyle = grainPattern;
@@ -376,22 +376,22 @@ export class DistrictChunk {
           }
 
           if ((ly === 0 || ly === CHUNK_SIZE - 1) && lx > 1 && lx < CHUNK_SIZE - 2 && lx % 2 === 0) {
-            targetCtx.fillStyle = '#ca8a04';
+            targetCtx.fillStyle = surfaces ? '#edb342' : '#ca8a04';
             targetCtx.fillRect(wx + 10, wy + TILE_SIZE / 2 - 1.5, 22, 3);
           }
           if ((lx === 0 || lx === CHUNK_SIZE - 1) && ly > 1 && ly < CHUNK_SIZE - 2 && ly % 2 === 0) {
-            targetCtx.fillStyle = '#ca8a04';
+            targetCtx.fillStyle = surfaces ? '#edb342' : '#ca8a04';
             targetCtx.fillRect(wx + TILE_SIZE / 2 - 1.5, wy + 10, 3, 22);
           }
 
           if ((lx === 0 || lx === CHUNK_SIZE - 1) && (ly === 1 || ly === CHUNK_SIZE - 2)) {
-            targetCtx.fillStyle = 'rgba(244, 244, 245, 0.32)';
+            targetCtx.fillStyle = surfaces?.crossing || 'rgba(244, 244, 245, 0.32)';
             for (let s = 4; s < TILE_SIZE - 4; s += 8) {
               targetCtx.fillRect(wx + s, wy + 4, 4, TILE_SIZE - 8);
             }
           }
           if ((ly === 0 || ly === CHUNK_SIZE - 1) && (lx === 1 || lx === CHUNK_SIZE - 2)) {
-            targetCtx.fillStyle = 'rgba(244, 244, 245, 0.32)';
+            targetCtx.fillStyle = surfaces?.crossing || 'rgba(244, 244, 245, 0.32)';
             for (let s = 4; s < TILE_SIZE - 4; s += 8) {
               targetCtx.fillRect(wx + 4, wy + s, TILE_SIZE - 8, 4);
             }
@@ -417,7 +417,10 @@ export class DistrictChunk {
               : tile === TileType.ALLEY
                 ? 'alley'
                 : 'concrete');
-          if (material === 'grass' || material === 'dirt' || material === 'sand') {
+          if (surfaces) {
+            targetCtx.fillStyle = surfaces[material] || surfaces.concrete;
+            targetCtx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
+          } else if (material === 'grass' || material === 'dirt' || material === 'sand') {
             this.paintFlatGround(targetCtx, material, wx, wy, lx, ly, seed);
           } else {
             const curbLift = 4;

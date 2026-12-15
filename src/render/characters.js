@@ -2,6 +2,7 @@
 
 import { DEFAULT_SKIN_COLOR } from '../config/organizations.js';
 import { ctx } from './canvas.js';
+import { drawFigure, drawFigureShadow, figureFor, figureHeight } from './figures.js';
 
 
 export function drawDeadBody(body) {
@@ -13,6 +14,17 @@ export function drawDeadBody(body) {
   // Sideways collapsed character silhouette (the pool is drawn by bloodFx/effects)
   ctx.save();
   ctx.rotate(body.collapseDir * (Math.PI * 0.46) + body.tiltAngle);
+
+  const fallen = figureFor(body, true);
+  if (fallen) {
+    const h = figureHeight(body);
+    const w = h * fallen.width / fallen.height;
+    ctx.globalAlpha *= body.noBlood ? 0.48 : 0.82;
+    ctx.drawImage(fallen, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
 
   // Legs
   ctx.fillStyle = '#09090b';
@@ -63,7 +75,7 @@ export function drawDeadBody(body) {
 }
 
 /** Sleeve and cuff from shoulder to weapon grip. */
-function drawWeaponArm(shoulderX, shoulderY, handX, handY, coatColor, accentColor) {
+function drawWeaponArm(shoulderX, shoulderY, handX, handY, coatColor) {
   const dx = handX - shoulderX;
   const dy = handY - shoulderY;
   const len = Math.hypot(dx, dy) || 1;
@@ -75,44 +87,68 @@ function drawWeaponArm(shoulderX, shoulderY, handX, handY, coatColor, accentColo
   ctx.beginPath();
   ctx.moveTo(shoulderX, shoulderY);
   ctx.quadraticCurveTo(midX, midY, handX, handY);
-  ctx.strokeStyle = 'rgba(9, 9, 11, 0.4)';
-  ctx.lineWidth = 4.6;
+  ctx.strokeStyle = 'rgba(9, 9, 11, 0.32)';
+  ctx.lineWidth = 4.8;
   ctx.stroke();
   ctx.strokeStyle = coatColor;
-  ctx.lineWidth = 3.4;
+  ctx.lineWidth = 4.4;
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
-  ctx.lineWidth = 1.3;
+  const shade = ctx.createLinearGradient(midX - 1, midY - 2.4, midX + 1, midY + 1.7);
+  shade.addColorStop(0, 'rgba(16,18,8,.35)');
+  shade.addColorStop(0.43, 'rgba(11,10,14,.56)');
+  shade.addColorStop(0.67, 'rgba(11,10,14,.23)');
+  shade.addColorStop(1, 'rgba(7,6,9,.78)');
+  ctx.strokeStyle = shade;
   ctx.stroke();
 
   // Cuff near the wrist.
   const px = -dy / len;
   const py = dx / len;
-  const cuffX = shoulderX + dx * 0.82;
-  const cuffY = shoulderY + dy * 0.82;
-  ctx.strokeStyle = accentColor;
-  ctx.lineWidth = 1.2;
+  const cuffX = handX - (dx / len) * 2.1;
+  const cuffY = handY - (dy / len) * 2.1;
+  ctx.strokeStyle = '#e8d4b8';
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.moveTo(cuffX - px * 1.8, cuffY - py * 1.8);
   ctx.lineTo(cuffX + px * 1.8, cuffY + py * 1.8);
   ctx.stroke();
 }
 
-/** Hand wrapped around the weapon grip (drawn after the weapon). */
+// Keep the moving hand separate from the sleeve so the cuff can bend at the
+// wrist. Each skin tone needs only one small finger-and-knuckle painting.
+const hands = new Map();
+
 function drawWeaponHand(skinColor) {
-  ctx.fillStyle = skinColor;
-  ctx.beginPath();
-  ctx.arc(0, 0, 1.9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(9, 9, 11, 0.35)';
-  ctx.lineWidth = 0.6;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(120, 80, 50, 0.5)';
-  ctx.lineWidth = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(-1.2, -0.8);
-  ctx.lineTo(1, 0.8);
-  ctx.stroke();
+  if (!hands.has(skinColor)) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 60;
+    const g = tile.getContext('2d');
+    g.scale(10, 10);
+    g.translate(3, 3);
+    g.lineWidth = 0.25;
+    g.strokeStyle = 'rgba(43,15,7,.78)';
+    const finger = (x, y, w, h) => {
+      g.beginPath();
+      g.roundRect(x, y, w, h, h / 2);
+      g.fillStyle = skinColor;
+      g.fill();
+      const shade = g.createLinearGradient(x, y, x + 0.4, y + h);
+      shade.addColorStop(0, 'rgba(255,224,166,.56)');
+      shade.addColorStop(0.34, 'rgba(236,120,59,.34)');
+      shade.addColorStop(1, 'rgba(77,25,9,.73)');
+      g.fillStyle = shade;
+      g.fill();
+      g.stroke();
+    };
+    finger(-2.2, -2.15, 3.8, 4.4);
+    finger(-0.9, 0.65, 2.8, 1.54);
+    finger(-1.1, -0.73, 3.4, 1.64);
+    finger(-0.96, -2.18, 3.28, 1.77);
+    g.rotate(-0.8);
+    finger(-1.58, -2.24, 2.95, 1.5);
+    hands.set(skinColor, tile);
+  }
+  ctx.drawImage(hands.get(skinColor), -3, -3, 6, 6);
 }
 
 /** Knife sprite: dark handle behind the hand, slim steel blade forward. */
@@ -921,59 +957,15 @@ function drawRankHatAccent(rankTier, style, isOfficer, hitFlash, accentColor) {
   ctx.restore();
 }
 
-export function drawCharacter(x, y, config) {
+// Keep the procedural figures for loading, unavailable sheets and unstyled units.
+function drawFallbackFigure(config, facingUp, horizShift, step) {
   const {
-    coatColor,
-    accentColor,
-    skinColor = DEFAULT_SKIN_COLOR,
-    style = null,
-    label,
-    hp,
-    maxHp,
-    armor = 0,
-    maxArmor = 0,
-    facing = 0,
-    isBoss = false,
-    isUnderboss = false,
-    isCaptain = false,
-    isCop = false,
-    isSpecialForce = false,
-    isAttacking = false,
-    slashProgress = 0,
-    slashArc = 150 / 360,
-    isMoving = false,
-    walkPhase = 0,
-    weapon = 'pistol',
-    isShooting = false,
-    hitFlash = false,
+    coatColor, accentColor, skinColor = DEFAULT_SKIN_COLOR, style = null, armor = 0,
+    isBoss, isUnderboss, isCaptain, isCop, isSpecialForce, hitFlash, facing = 0,
   } = config;
-
-  const cosF = Math.cos(facing);
-  const sinF = Math.sin(facing);
-  const facingUp = sinF < -0.45;
-  const horizShift = Math.max(-1, Math.min(1, cosF));
   const rankTier = isBoss ? 3 : isUnderboss ? 2 : isCaptain ? 1 : 0;
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  // Ground contact shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-  ctx.beginPath();
-  ctx.ellipse(0, 2, isBoss ? 13 : 11, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const walking = isMoving && !isAttacking;
-  const step = walking ? Math.sin(walkPhase) : 0;
-  const bob = walking ? Math.abs(step) * 1.2 : 0;
-  ctx.save();
-  ctx.translate(0, -bob);
-  if (isAttacking) {
-    // A short visual lunge into the swing; world position is unchanged.
-    const lunge = Math.sin(slashProgress * Math.PI) * 1.6;
-    ctx.translate(Math.cos(facing) * lunge, Math.sin(facing) * lunge * 0.6);
-  }
-
+  const sinF = Math.sin(facing);
+  const walking = step !== 0;
   // Legs: alternate a small forward swing and foot lift while walking.
   const legSwing = walking ? step * 2.2 : 0;
   const liftL = walking ? Math.max(0, step) * 1.4 : 0;
@@ -1105,6 +1097,44 @@ export function drawCharacter(x, y, config) {
   }
 
   drawFactionMouthProp(style, hitFlash, horizShift, facingUp);
+}
+
+export function drawCharacter(x, y, config) {
+  const {
+    coatColor, skinColor = DEFAULT_SKIN_COLOR,
+    facing = 0, isBoss, isUnderboss, isCop, isSpecialForce,
+    isAttacking, slashProgress = 0, slashArc = 150 / 360,
+    isMoving, walkPhase = 0, weapon = 'pistol', isShooting, hitFlash,
+  } = config;
+  const cosF = Math.cos(facing);
+  const facingUp = Math.sin(facing) < -0.45;
+  const handSide = cosF >= 0 ? 1 : -1;
+  const sprite = figureFor(config, facingUp);
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (sprite) drawFigureShadow(ctx, figureHeight(config));
+  else {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, isBoss ? 13 : 11, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const walking = isMoving && !isAttacking;
+  const step = walking ? Math.sin(walkPhase) : 0;
+  const bob = walking ? Math.abs(step) * 1.2 : 0;
+  ctx.save();
+  ctx.translate(0, -bob);
+  if (isAttacking) {
+    // A short visual lunge into the swing; world position is unchanged.
+    const lunge = Math.sin(slashProgress * Math.PI) * 1.6;
+    ctx.translate(Math.cos(facing) * lunge, Math.sin(facing) * lunge * 0.6);
+  }
+
+  if (sprite) drawFigure(ctx, sprite, config, handSide, step);
+  else drawFallbackFigure(config, facingUp, cosF, step);
 
   // Active hand weapon. Guns belong to bosses, underbosses, cops and special forces.
   const gunRank = isBoss || isUnderboss || isCop || isSpecialForce;
@@ -1119,9 +1149,8 @@ export function drawCharacter(x, y, config) {
           : 'knife';
   // In this side-view sprite the visible weapon hand is the right hand, which
   // flips to the leading side when the character turns around.
-  const handSide = Math.cos(facing) >= 0 ? 1 : -1;
-  const shoulderX = handSide * 2.5;
-  const shoulderY = -21;
+  const shoulderX = handSide * (sprite && !isAttacking ? (isBoss ? 8.5 : 7.5) : 2.5);
+  const shoulderY = sprite && !isAttacking ? -figureHeight(config) * 0.42 : -21;
   const knifeLength = isBoss ? 15 : 12;
 
   if (isAttacking) {
@@ -1143,7 +1172,7 @@ export function drawCharacter(x, y, config) {
     ctx.closePath();
     ctx.fill();
 
-    drawWeaponArm(shoulderX, shoulderY, handX, handY, hitFlash ? '#ffffff' : coatColor, accentColor);
+    drawWeaponArm(shoulderX, shoulderY, handX, handY, hitFlash ? '#ffffff' : coatColor);
     ctx.save();
     ctx.translate(handX, handY);
     ctx.rotate(swingAngle);
@@ -1152,13 +1181,18 @@ export function drawCharacter(x, y, config) {
     ctx.restore();
   } else {
     // Idle ready pose: weapon hand at the character's right side.
-    const handX = handSide * 10;
-    const handY = -16.5;
-    drawWeaponArm(shoulderX, shoulderY, handX, handY, hitFlash ? '#ffffff' : coatColor, accentColor);
+    // Keep ranged actions aligned with the existing aim guide.
+    const resting = sprite && mainWeapon === 'knife';
+    const handX = handSide * (resting && isBoss ? 12 : 10);
+    const handY = resting ? -figureHeight(config) * 0.35 : -16.5;
+    drawWeaponArm(shoulderX, shoulderY, handX, handY, hitFlash ? '#ffffff' : coatColor);
     ctx.save();
     ctx.translate(handX, handY);
     ctx.rotate(facing);
+    ctx.save();
     if (mainWeapon === 'knife') {
+      // Foreshorten the resting pose to keep the hand readable at sprite scale.
+      if (resting) ctx.scale(0.7, 0.78);
       drawKnifeSprite(knifeLength);
     } else if (mainWeapon === 'molotov') {
       ctx.translate(2, 0);
@@ -1168,6 +1202,7 @@ export function drawCharacter(x, y, config) {
       ctx.translate(mainWeapon === 'mp9' ? -9 : -6, 0);
       drawGunSprite(mainWeapon, isShooting);
     }
+    ctx.restore();
     drawWeaponHand(skinColor);
     ctx.restore();
   }
@@ -1190,28 +1225,35 @@ export function drawCharacterBadge(x, y, config) {
   const hasArmor = armor > 0 && maxArmor > 0;
   const barW = isBoss ? 36 : 28;
   const barH = 3.5;
-  const barTopY = y + (hasArmor ? -53 : -48);
+  const barTopY = y - Math.max(48, figureHeight(config) + 6) - (hasArmor ? 5 : 0);
 
-  if (hasArmor) {
+  const bar = (top, ratio, color) => {
+    const left = x - barW / 2;
+    const length = barW * Math.max(0, Math.min(1, ratio));
     ctx.fillStyle = 'rgba(9, 9, 11, 0.85)';
-    ctx.fillRect(x - barW / 2 - 1, barTopY - 1, barW + 2, barH + 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(x - barW / 2, barTopY, barW * Math.max(0, Math.min(1, armor / maxArmor)), barH);
-  }
+    ctx.beginPath();
+    ctx.roundRect(left - 1.2, top - 1.1, barW + 2.4, barH + 2.2, 1.2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillRect(left, top, length, barH);
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.fillRect(left, top, length, 0.58);
+    ctx.fillStyle = 'rgba(0,0,0,.24)';
+    ctx.fillRect(left, top + barH - 0.7, length, 0.7);
+  };
 
-  const hpY = hasArmor ? barTopY + 5 : barTopY;
-  ctx.fillStyle = 'rgba(9, 9, 11, 0.85)';
-  ctx.fillRect(x - barW / 2 - 1, hpY - 1, barW + 2, barH + 2);
-
+  if (hasArmor) bar(barTopY, armor / maxArmor, '#38bdf8');
   const hpRatio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
-  ctx.fillStyle = hpRatio > 0.5 ? '#10b981' : hpRatio > 0.25 ? '#f59e0b' : '#ef4444';
-  ctx.fillRect(x - barW / 2, hpY, barW * hpRatio, barH);
+  bar(hasArmor ? barTopY + 5 : barTopY, hpRatio,
+    hpRatio > 0.5 ? '#10b981' : hpRatio > 0.25 ? '#f59e0b' : '#ef4444');
 
   if (label) {
     ctx.font = isBoss ? 'bold 10px Inter, sans-serif' : '700 9px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(9, 9, 11, 0.85)';
-    ctx.fillText(label, x + 1, barTopY - 3);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(9, 9, 11, 0.92)';
+    ctx.lineWidth = 1.8;
+    ctx.strokeText(label, x, barTopY - 4);
     ctx.fillStyle = isBoss ? '#fef08a' : accentColor;
     ctx.fillText(label, x, barTopY - 4);
   }

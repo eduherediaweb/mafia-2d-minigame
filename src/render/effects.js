@@ -243,13 +243,18 @@ export function spawnDeadBody(
   facing,
   fallAngle = facing,
   skinColor = null,
-  noBlood = false
+  noBlood = false,
+  unitId = 0
 ) {
   const meta = FACTION_META[faction] || FACTION_META[Faction.NEUTRAL];
   const collapseDir = Math.cos(fallAngle) >= 0 ? 1 : -1;
   deadBodies.push({
     x,
     y,
+    orgId: meta.id,
+    unitId,
+    isCop: rank === UnitRank.COP,
+    isSpecialForce: rank === UnitRank.SPECIAL_FORCE,
     coatColor: meta.coat,
     accentColor: meta.accent,
     skinColor: skinColor || meta.skins?.[0] || DEFAULT_SKIN_COLOR,

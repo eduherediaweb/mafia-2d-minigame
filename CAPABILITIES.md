@@ -1,6 +1,6 @@
 # Capabilities
 
-Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.20.3`). Every row has a
+Index of shipped player-facing capabilities for Hrodic's Mafia 2D (`0.21.0`). Every row has a
 stable ID (`CAP-01` …) so other documents can reference a capability without restating it.
 IDs are stable labels, not a sequence: rows are grouped by area.
 
@@ -60,6 +60,7 @@ commit as the capability; do not list unshipped ideas here.
 | CAP-25 | Weather and time | Day/night/rain cycle driving accuracy penalties, ranged aggro stealth and molotov rain reduction. | `BALANCE.md` (Weather & time); `src/core/weather.js` |
 | CAP-26 | Offline assets | No third-party code at runtime: Tailwind compiles to a static stylesheet and Trystero ships vendored, so the page and the Windows exe load with no CDN; single-player and same-origin multi-tab play work without network. Cross-machine play still needs the public signaling relays. | `ARCHITECTURE.md` (Architecture summary, Networking); `src/vendor/`; `tools/vendor-assets.ps1`; `tools/build-pages.ps1` |
 | CAP-27 | Boss portraits | Seven of eight syndicates ship country-named Boss portraits (American, Russian, Japanese, Chinese, Italian, Mexican, Nigerian) used in the HUD brand frame, the multiplayer lobby seats, and the victory/defeat banners; Mocro Maffia and Police fall back to an inline silhouette, and the seat palette tints the tile ring rather than the portrait. | `ARCHITECTURE.md` (UI); `src/ui/factionArt.js`; `docs/assets/portraits/`; `assets-src/README.md` |
+| CAP-28 | Painted city and crews | A 2.5D city with dusk reflections, distinct landmark entrances, period vehicles and front and rear views of all eight syndicates and the police. Coats use the selected team colors. | `ARCHITECTURE.md` (Rendering), `src/render/`, `docs/assets/noir/`, `assets-src/README.md` |
 
 ## Keeping the index honest
 

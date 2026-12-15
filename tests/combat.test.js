@@ -1,5 +1,5 @@
 // Combat tests: damage/armor, slash/pistol, accuracy, raycast and armor purchases.
-import { test, assert, assertEqual, assertDeepEqual, assertClose } from './harness.js';
+import { test, assert, expectedDollars, assertEqual, assertDeepEqual, assertClose } from './harness.js';
 import { Faction, LandmarkType, UnitRank, PropType } from '../src/config/enums.js';
 import { CHUNK_SIZE, TILE_SIZE, MAX_PISTOL_RANGE, MAX_MP9_RANGE, HIT_FLASH_DURATION } from '../src/config/constants.js';
 import {
@@ -842,7 +842,7 @@ test('combat: armor purchase failures explain themselves', () => {
   withCombatState({ treasuries: { [Faction.PLAYER]: 100 } }, ({ events }) => {
     buyBossArmor();
     const toasts = eventsOf(events, 'ui:toast').map((entry) => entry.payload.message);
-    assert(toasts.some((msg) => msg.includes('Need $2,000')), toasts.join(' | '));
+    assert(toasts.some((msg) => msg.includes(`Need ${expectedDollars(2000)}`)), toasts.join(' | '));
   });
   withCombatState({ treasuries: { [Faction.PLAYER]: COST_BOSS_ARMOR }, player: makePlayer({ armor: MAX_BOSS_ARMOR, maxArmor: MAX_BOSS_ARMOR }) }, ({ events }) => {
     buyBossArmor();

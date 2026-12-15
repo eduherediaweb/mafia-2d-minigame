@@ -17,6 +17,7 @@ import { advanceFixedStep } from './core/fixedStep.js';
 import { createHiddenSim } from './core/hiddenSim.js';
 import { CityMap } from './world/city.js';
 import { render, resizeCanvas } from './render/renderer.js';
+import { preloadArt } from './render/art.js';
 import { resetEffects } from './render/effects.js';
 import * as combatFx from './render/combatFx.js';
 import * as fireFx from './render/fireFx.js';
@@ -433,6 +434,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => hiddenSim.stop());
 
 // Bootstrap UI, input bindings and invite-link auto-detection.
+preloadArt();
 applyVersionLabels();
 initMenus();
 initTutorialUI();

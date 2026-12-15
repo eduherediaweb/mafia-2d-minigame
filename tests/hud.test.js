@@ -1,5 +1,5 @@
 // HUD tests: top-bar values, armor/sprint states, standings and recruit labels.
-import { test, assert, assertEqual } from './harness.js';
+import { test, assert, expectedDollars, assertEqual } from './harness.js';
 import { Faction, UnitRank } from '../src/config/enums.js';
 import { BOSS_MAX_HP } from '../src/config/balance.js';
 import { state } from '../src/core/state.js';
@@ -134,7 +134,7 @@ test('hud: updateHUD writes HP, armor, cash, clock and territory stats', () => {
       assertEqual(document.getElementById('armor-text').textContent, '100');
       assert(!document.getElementById('armor-hud-box').classList.contains('hidden'));
       assertEqual(document.getElementById('armor-bar-fill').style.transform, 'scaleX(0.166667)');
-      assertEqual(document.getElementById('cash-text').textContent, '$1,234');
+      assertEqual(document.getElementById('cash-text').textContent, expectedDollars(1234));
       assertEqual(document.getElementById('hour-text').textContent, '05:00');
       assertEqual(document.getElementById('tick-bar-fill').style.transform, 'scaleX(0.5)');
       assertEqual(document.getElementById('tick-bar-fill').style.width, '');
@@ -142,10 +142,10 @@ test('hud: updateHUD writes HP, armor, cash, clock and territory stats', () => {
       assert(stats.includes('Turf: 1/2'), stats);
       assert(stats.includes('Crew: 1/1 (cap 31)'), stats);
       assert(stats.includes('Heat: 50%'), stats);
-      assertEqual(document.getElementById('mgmt-total-cash').textContent, '$1,234');
+      assertEqual(document.getElementById('mgmt-total-cash').textContent, expectedDollars(1234));
       assertEqual(document.getElementById('mgmt-income-turf').textContent, '1 turf');
       assertEqual(document.getElementById('mgmt-crew-support').textContent, '1 crew');
-      assertEqual(document.getElementById('mgmt-total-gross').textContent, '+$1,000/hr');
+      assertEqual(document.getElementById('mgmt-total-gross').textContent, `+${expectedDollars(1000)}/hr`);
       assertEqual(document.getElementById('mgmt-total-net').textContent, '+$541/hr');
       assertEqual(document.getElementById('mgmt-expenses-crew').textContent, '1/1 crew');
       assertEqual(document.getElementById('mgmt-total-upkeep').textContent, '-$40/hr');
@@ -443,7 +443,7 @@ test('hud: top bar follows the spectated faction boss and treasury', () => {
       updateHUD();
       assertEqual(document.getElementById('hp-text').textContent, '500/800');
       assertEqual(document.getElementById('armor-text').textContent, '75');
-      assertEqual(document.getElementById('cash-text').textContent, '$4,321');
+      assertEqual(document.getElementById('cash-text').textContent, expectedDollars(4321));
     }
   );
 });
@@ -464,10 +464,10 @@ test('hud: expenses split upkeep, crew corruption and turf administration', () =
     },
     () => {
       updateHUD();
-      assertEqual(document.getElementById('mgmt-total-cash').textContent, '$5,000');
+      assertEqual(document.getElementById('mgmt-total-cash').textContent, expectedDollars(5000));
       assertEqual(document.getElementById('mgmt-income-turf').textContent, '10 turf');
       assertEqual(document.getElementById('mgmt-expenses-crew').textContent, '24/10 crew');
-      assertEqual(document.getElementById('mgmt-total-gross').textContent, '+$1,000/hr');
+      assertEqual(document.getElementById('mgmt-total-gross').textContent, `+${expectedDollars(1000)}/hr`);
       assertEqual(document.getElementById('mgmt-total-upkeep').textContent, '-$960/hr');
       assertEqual(document.getElementById('mgmt-turf-admin').textContent, '-$22 (55%)');
       assertEqual(document.getElementById('mgmt-crew-corruption').textContent, '-$7 (38.7%)');
@@ -489,7 +489,7 @@ test('hud: safehouse panel shows cap, upkeep and color-coded build states', () =
     assertEqual(document.getElementById('mgmt-safehouse-upkeep').textContent, '-$150/hr (1)');
     assertEqual(
       document.getElementById('btn-build-safehouse-text').textContent,
-      'Build · $2,000'
+      `Build · ${expectedDollars(2000)}`
     );
     assertEqual(document.getElementById('btn-build-safehouse').disabled, true);
     assert(
