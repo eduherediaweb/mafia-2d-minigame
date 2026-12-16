@@ -7,6 +7,7 @@ import { CHUNK_PX, CHUNK_SIZE, TILE_SIZE } from '../config/constants.js';
 import { buildingWallHeight } from './world.js';
 import { state } from '../core/state.js';
 import { ctx } from './canvas.js';
+import { art } from './art.js';
 
 const facadeByChunk = new WeakMap();
 
@@ -296,6 +297,39 @@ function drawPrecinct(item, wallTop, wallHeight, center, compact) {
   }
 }
 
+const entrances = {
+  BANK: [0, 0, 'BANK', '#ffe299'],
+  CASINO: [320, 0, 'CASINO', '#ffd6ef'],
+  ARMORY: [0, 320, 'ARMORY', '#ffc674'],
+  PRECINCT: [320, 320, 'POLICE', '#bbdfff'],
+};
+
+function drawEntrance(item, landmark, height, center) {
+  const sheet = art('landmarks');
+  const spec = entrances[landmark];
+  if (!sheet || !spec || !art('frontages')) return false;
+  const [sx, sy, title, tint] = spec;
+  const h = Math.min(height - 2, 55);
+  const x = item.wx, y = item.wy + TILE_SIZE - h;
+  ctx.save();
+  if (center) {
+    ctx.drawImage(sheet, sx, sy, 320, 320, x, y, TILE_SIZE, h);
+    ctx.font = '800 8px Inter, sans-serif';
+    ctx.fillStyle = tint;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, x + TILE_SIZE / 2, y + h * 0.225, TILE_SIZE - 15);
+  } else {
+    // Repeat only the ornate side bay. The footprint still has a single door.
+    for (let i = 0; i < 3; i++) {
+      ctx.drawImage(sheet, sx, sy + 101, 99, 219, x + i * TILE_SIZE / 3,
+        y + h * 0.32, TILE_SIZE / 3, h * 0.68);
+    }
+  }
+  ctx.restore();
+  return true;
+}
+
 /** Draw the special frontage on every south-facing tile of the landmark block. */
 export function drawLandmarkFacade(item) {
   if (!ctx || !item) return;
@@ -313,6 +347,7 @@ export function drawLandmarkFacade(item) {
   const wallTop = item.wy + TILE_SIZE - wallHeight;
   const center = item === info.centerTile;
   const compact = wallHeight < 42;
+  if (drawEntrance(item, chunk.landmark, wallHeight, center)) return;
 
   if (chunk.landmark === LandmarkType.BANK) drawBank(item, wallTop, wallHeight, center, compact);
   else if (chunk.landmark === LandmarkType.CASINO) drawCasino(item, wallTop, wallHeight, center, compact);

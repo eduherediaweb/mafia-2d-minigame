@@ -27,11 +27,12 @@ import {
   shellCasings,
 } from './effects.js';
 import { canvas, ctx } from './canvas.js';
+import { art } from './art.js';
+import { groundSurfaces, drawGroundEdges } from './streets.js';
 import { drawBuilding, drawProp, drawStreetlightGlows, createAsphaltGrainTile, buildingOccludesUnit, drawStreetDetail, buildingWallHeight } from './world.js';
 import { drawSemaphore, semaphorePhase } from './semaphore.js';
 import { drawCharacter, drawCharacterBadge, drawDeadBody } from './characters.js';
-import { drawCityBackdrop } from './backdrop.js';
-import { drawCityEdge } from './cityEdge.js';
+import { drawCityEdge, drawEdgeReflections } from './cityEdge.js';
 import { drawLandmarkFacade } from './landmarkFacade.js';
 import { renderMinimap } from './minimap.js';
 import { updateAndDrawRain, drawAmbientLight } from './weather.js';
@@ -81,15 +82,25 @@ function npcBossName(faction) {
   return defaultAiBossName(aiIndex || 1);
 }
 
+// Input, camera and radar stay in CSS pixels. Limit Retina backing stores to
+// two samples per axis and roughly one 4K frame on very large displays.
+export function renderScale(w, h, deviceScale) {
+  return Math.max(1, Math.min(2, deviceScale || 1, Math.sqrt(8294400 / (w * h))));
+}
+
 export function resizeCanvas() {
   const parent = canvas.parentElement;
   const rect = parent ? parent.getBoundingClientRect() : canvas.getBoundingClientRect();
   const w = Math.max(320, Math.floor(rect.width || window.innerWidth));
   const h = Math.max(240, Math.floor(rect.height || window.innerHeight - 52));
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
+  const scale = renderScale(w, h, window.devicePixelRatio);
+  const width = Math.round(w * scale);
+  const height = Math.round(h * scale);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
   }
+  return { w, h };
 }
 window.addEventListener('resize', resizeCanvas);
 
@@ -100,8 +111,34 @@ const unitOccluders = [];
 const GROUND_PATCH_TILES = 7;
 const GROUND_PATCH_PX = GROUND_PATCH_TILES * TILE_SIZE;
 const GROUND_PATCH_BLEED = 8;
-const MAX_GROUND_PATCHES = 48;
+const GROUND_PIXEL_BUDGET = 48 * (GROUND_PATCH_PX + GROUND_PATCH_BLEED) ** 2;
 const groundPatches = new Map();
+let patchScale = 1;
+let patchLimit = 48;
+let groundSheet;
+
+// Reserve space for the entire view, even on a native 4K monitor. Round to
+// an integer number of pixels per tile to prevent cracks between materials.
+export function groundCacheLayout(w, h, scale) {
+  const visible = (Math.ceil(w / GROUND_PATCH_PX) + 1) * (Math.ceil(h / GROUND_PATCH_PX) + 1);
+  const maxSide = Math.floor(Math.sqrt(GROUND_PIXEL_BUDGET / visible));
+  const goal = Math.min(1.5, scale);
+  const pixels = Math.floor(TILE_SIZE * Math.min(goal, maxSide / (GROUND_PATCH_PX + GROUND_PATCH_BLEED)));
+  const density = Math.max(1, pixels) / TILE_SIZE;
+  const side = Math.round(density * (GROUND_PATCH_PX + GROUND_PATCH_BLEED));
+  return { density, limit: Math.floor(GROUND_PIXEL_BUDGET / (side * side)) };
+}
+
+function prepareGround(w, h, scale) {
+  const { density, limit } = groundCacheLayout(w, h, scale);
+  const sheet = art('materials');
+  if (sheet !== groundSheet || density !== patchScale) {
+    groundPatches.clear();
+    patchScale = density;
+    patchLimit = limit;
+    groundSheet = sheet;
+  }
+}
 let grainTile = null;
 let grainTileSeed = null;
 
@@ -137,13 +174,17 @@ function getGroundPatch(chunk, px, py) {
   // Sidewalk tiles paint 4 px above their row for the curb. A small bleed on
   // the top/left edge lets the next patch cover that overhang instead of
   // leaving a bright horizontal seam at the patch boundary.
-  const bleedX = startLx > 0 ? GROUND_PATCH_BLEED : 0;
-  const bleedY = startLy > 0 ? GROUND_PATCH_BLEED : 0;
+  const bleed = Math.round(GROUND_PATCH_BLEED * patchScale) / patchScale;
+  const bleedX = startLx > 0 ? bleed : 0;
+  const bleedY = startLy > 0 ? bleed : 0;
   const patch = document.createElement('canvas');
-  patch.width = tilesX * TILE_SIZE + bleedX;
-  patch.height = tilesY * TILE_SIZE + bleedY;
+  const w = tilesX * TILE_SIZE + bleedX;
+  const h = tilesY * TILE_SIZE + bleedY;
+  patch.width = Math.round(w * patchScale);
+  patch.height = Math.round(h * patchScale);
   const g = patch.getContext('2d');
   if (!g) return null;
+  g.scale(patchScale, patchScale);
   const originX = -(startLx * TILE_SIZE - bleedX);
   const originY = -(startLy * TILE_SIZE - bleedY);
   chunk.drawGroundDirect(
@@ -151,18 +192,21 @@ function getGroundPatch(chunk, px, py) {
     originX,
     originY,
     0,
-    patch.width - 0.001,
+    w - 0.001,
     0,
-    patch.height - 0.001,
-    getGrainTile()
+    h - 0.001,
+    groundSheet ? null : getGrainTile(),
+    groundSurfaces(g, originX, originY, chunk)
   );
+  if (groundSheet) drawGroundEdges(g, originX, originY, chunk, w, h);
   const entry = {
     canvas: patch,
+    w, h,
     dx: startLx * TILE_SIZE - bleedX,
     dy: startLy * TILE_SIZE - bleedY,
   };
   groundPatches.set(key, entry);
-  if (groundPatches.size > MAX_GROUND_PATCHES) {
+  if (groundPatches.size > patchLimit) {
     groundPatches.delete(groundPatches.keys().next().value);
   }
   return entry;
@@ -174,16 +218,22 @@ export function getGroundCacheStats() {
   for (const patch of groundPatches.values()) {
     bytes += patch.canvas.width * patch.canvas.height * 4;
   }
-  return { patches: groundPatches.size, max: MAX_GROUND_PATCHES, bytes };
+  return { patches: groundPatches.size, max: patchLimit, bytes };
 }
 
 export function render(dt = 1 / 60) {
   perf.start('render');
-  resizeCanvas();
-  const viewW = canvas.width;
-  const viewH = canvas.height;
-  const camLeft = state.camera.x - viewW / 2;
-  const camTop = state.camera.y - viewH / 2;
+  const { w: viewW, h: viewH } = resizeCanvas();
+  const scaleX = canvas.width / viewW;
+  const scaleY = canvas.height / viewH;
+  prepareGround(viewW, viewH, scaleX);
+  // Avoid retaining oversized roof sprites in a wide view. One physical
+  // pixel per logical pixel is sufficient at native display scale.
+  const buildingScale = scaleX >= 1.5 && viewW * viewH <= 2073600 ? 2 : 1;
+  ctx.save();
+  ctx.scale(scaleX, scaleY);
+  const camLeft = Math.round((state.camera.x - viewW / 2) * scaleX) / scaleX;
+  const camTop = Math.round((state.camera.y - viewH / 2) * scaleY) / scaleY;
   const camRight = camLeft + viewW;
   const camBottom = camTop + viewH;
 
@@ -194,7 +244,6 @@ export function render(dt = 1 / 60) {
   ctx.translate(-camLeft, -camTop);
 
   // Decorative city outside the generated/playable chunks.
-  drawCityBackdrop(ctx, camLeft, camTop, viewW, viewH);
   drawCityEdge(ctx, camLeft, camTop, viewW, viewH);
 
   const minCx = Math.floor(camLeft / CHUNK_PX) - 1;
@@ -237,7 +286,7 @@ export function render(dt = 1 / 60) {
           for (let px = minPx; px <= maxPx; px++) {
             const patch = getGroundPatch(chunk, px, py);
             if (patch) {
-              ctx.drawImage(patch.canvas, ox + patch.dx, oy + patch.dy);
+              ctx.drawImage(patch.canvas, ox + patch.dx, oy + patch.dy, patch.w, patch.h);
             }
           }
         }
@@ -246,7 +295,7 @@ export function render(dt = 1 / 60) {
       const meta = FACTION_META[chunk.faction] || FACTION_META[Faction.NEUTRAL];
       if (chunk.faction !== Faction.NEUTRAL) {
         ctx.save();
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = groundSheet ? 0.24 : 0.5;
         ctx.fillStyle = meta.tint;
         ctx.fillRect(ox, oy, CHUNK_PX, CHUNK_PX);
         ctx.restore();
@@ -284,6 +333,7 @@ export function render(dt = 1 / 60) {
   }
 
   // 1b. Warm lamp pools stay under buildings, props and units for ambient depth.
+  drawEdgeReflections(ctx, camLeft, camTop, camRight, camBottom);
   drawStreetlightGlows(ambientLamps);
   perf.end('renderWorld');
 
@@ -417,7 +467,7 @@ export function render(dt = 1 / 60) {
     if (item.type === 'building') {
       const cutaway = occludingBuildings.has(item)
         || Boolean(item.footprint && occludingFootprints.has(item.footprint));
-      drawBuilding(item, cutaway);
+      drawBuilding(item, cutaway, buildingScale);
       drawLandmarkFacade(item);
     } else if (item.type === 'prop') {
       drawProp(item);
@@ -429,6 +479,8 @@ export function render(dt = 1 / 60) {
       const localFaction = getLocalFaction();
       const pMeta = FACTION_META[localFaction];
       const config = {
+        orgId: pMeta.id,
+        unitId: state.player.id,
         coatColor: pMeta.coat,
         accentColor: pMeta.accent,
         skinColor: skinColorFor(localFaction, state.player.id ?? 0),
@@ -465,6 +517,8 @@ export function render(dt = 1 / 60) {
         : u.tutorialLabel || rankName;
 
       const config = {
+        orgId: meta.id,
+        unitId: u.id,
         coatColor: isSpecialForce ? '#000000' : meta.coat,
         accentColor: meta.accent,
         skinColor: skinColorFor(u.faction, u.id),
@@ -773,9 +827,10 @@ export function render(dt = 1 / 60) {
   }
   ctx.restore();
   perf.end('renderBadges');
+  ctx.restore();
 
   perf.start('renderMinimap');
-  renderMinimap(dt);
+  renderMinimap(dt, viewW, viewH);
   perf.end('renderMinimap');
   perf.end('render');
 }

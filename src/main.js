@@ -17,6 +17,8 @@ import { advanceFixedStep } from './core/fixedStep.js';
 import { createHiddenSim } from './core/hiddenSim.js';
 import { CityMap } from './world/city.js';
 import { render, resizeCanvas } from './render/renderer.js';
+import { preloadArt } from './render/art.js';
+import { prepareCrew } from './render/figures.js';
 import { resetEffects } from './render/effects.js';
 import * as combatFx from './render/combatFx.js';
 import * as fireFx from './render/fireFx.js';
@@ -366,6 +368,7 @@ on('match:victory', (result) => {
 on('match:defeat', () => showDefeatBanner());
 on('match:defeat', updateHUD);
 on('match:initialized', resetEffects);
+on('match:initialized', () => prepareCrew(state.activeFactions.map(slot => FACTION_META[slot])));
 on('match:initialized', fireFx.resetFireFx);
 on('match:initialized', ({ tickDuration }) => resetMatchUI(tickDuration));
 on('match:initialized', ({ worldSeed }) => setWorldSeedDisplay(worldSeed));
@@ -433,6 +436,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => hiddenSim.stop());
 
 // Bootstrap UI, input bindings and invite-link auto-detection.
+preloadArt();
 applyVersionLabels();
 initMenus();
 initTutorialUI();

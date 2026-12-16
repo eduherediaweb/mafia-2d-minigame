@@ -8,9 +8,12 @@ import { CityMap } from '../src/world/city.js';
 import { ASPHALT_COLOR, DistrictChunk } from '../src/world/chunk.js';
 import { canvas, ctx, minimapCanvas } from '../src/render/canvas.js';
 import { resetEffects } from '../src/render/effects.js';
-import { resizeCanvas, render, formatBossLabel, getGroundCacheStats } from '../src/render/renderer.js';
+import { resizeCanvas, render, formatBossLabel, getGroundCacheStats, groundCacheLayout, renderScale } from '../src/render/renderer.js';
+import { art, preloadArt } from '../src/render/art.js';
+import { figureFor } from '../src/render/figures.js';
+import { groundSurfaces } from '../src/render/streets.js';
 import { drawBuilding, drawProp, drawStreetlightGlows, isWindowLit, windowLightAlpha, buildingOccludesUnit, drawStreetDetail, buildingWallHeight } from '../src/render/world.js';
-import { updateAndDrawRain, lampIntensityAt, sunIntensityAt, drawAmbientLight } from '../src/render/weather.js';
+import { updateAndDrawRain, lampIntensityAt, reflectionAt, sunIntensityAt, drawAmbientLight } from '../src/render/weather.js';
 import {
   createWeatherState,
   updateWeatherForHour,
@@ -1105,5 +1108,123 @@ test('render: rendering an empty world is safe', () => {
   withRenderState({ map: new CityMap() }, () => {
     render();
     assert(true);
+  });
+});
+
+test('render: backing resolution and patch budget cover Retina, 4K and 5K views', () => {
+  assertEqual(renderScale(1440, 820, 3), 2);
+  assertEqual(renderScale(3840, 2160, 2), 1);
+  for (const [w, h, dpr] of [[1440, 820, 2], [1920, 1080, 1.25], [3840, 2160, 1], [5120, 2880, 1]]) {
+    const { density, limit } = groundCacheLayout(w, h, renderScale(w, h, dpr));
+    const patch = TILE_SIZE * 7;
+    const visible = (Math.ceil(w / patch) + 1) * (Math.ceil(h / patch) + 1);
+    assert(limit >= visible, `${w}px view must fit all ${visible} patches`);
+    assert(limit * Math.round(density * (patch + 8)) ** 2 <= 48 * (patch + 8) ** 2);
+    assertEqual(density * TILE_SIZE, Math.round(density * TILE_SIZE));
+  }
+});
+
+test('render: dusk reflections follow the clock independently of night visibility', () => {
+  assertEqual(reflectionAt(12), 0);
+  assertEqual(reflectionAt(17.5), 0.5);
+  assertEqual(reflectionAt(19), 1);
+  assertEqual(lampIntensityAt(19), 0);
+  assertEqual(reflectionAt(24), reflectionAt(0));
+  assertEqual(reflectionAt(8.5), 0.5);
+});
+
+// Keep the procedural smoke tests above independent of image loading. The
+// remaining tests exercise the real local WebP files in the browser.
+test('render: decoded sheets replace a cached fallback and preserve roof cutaway', async () => {
+  const building = { wx: 66, wy: 132, elev: 3, seed: 1, style: 1, isDoorTile: true };
+  drawBuilding(building);
+  const before = building.sprite;
+  const loaded = art('materials');
+  const ready = preloadArt();
+  assertEqual(ready, preloadArt(), 'one request per sheet');
+  assert(await ready, 'all local sheets must decode from the tests page');
+  drawBuilding(building);
+  if (!loaded) assert(before !== building.sprite, 'old roof must refresh after load');
+  const normal = building.sprite;
+  drawBuilding(building, true);
+  const opacity = sprite => {
+    const cx = sprite.width / 2;
+    return sprite.getContext('2d').getImageData(cx, cx, 1, 1).data[3];
+  };
+  assertEqual(opacity(normal), 255);
+  const faded = opacity(building.cutawaySprite);
+  assert(faded >= 228 && faded <= 231, `expected a 90% opaque roof, got ${faded}/255`);
+  drawBuilding(building, false, 2);
+  assertEqual(building.sprite.width, normal.width * 2);
+  assertEqual(opacity(building.sprite), 255);
+});
+
+test('render: each organization, police and special forces have front and rear cutouts', async () => {
+  await preloadArt();
+  const frames = new Set();
+  const roles = Object.keys(ORGANIZATIONS).flatMap(orgId => [{ orgId, isBoss: true }, { orgId }]);
+  roles.push({ isCop: true }, { isSpecialForce: true });
+  for (const role of roles) {
+    for (const rear of [false, true]) {
+      const sprite = figureFor({ ...role, unitId: 0 }, rear);
+      assert(sprite, 'missing painted figure ' + JSON.stringify(role));
+      const { width, height } = sprite;
+      const g = sprite.getContext('2d');
+      assertEqual(g.getImageData(0, 0, 1, 1).data[3], 0, 'transparent margin');
+      assert(g.getImageData(width / 2, height / 2, 1, 1).data[3] > 200, 'opaque torso');
+      assert(!frames.has(sprite), 'each role and view has its own frame');
+      frames.add(sprite);
+    }
+  }
+  assertEqual(figureFor({ orgId: 'UNKNOWN' }, false), null);
+});
+
+test('render: figure palette, walk direction and damage flash do not leak across units', async () => {
+  await preloadArt();
+  const config = { orgId: 'COSA_NOSTRA', isBoss: true, coatColor: '#7f1d1d', unitId: 10 };
+  const red = figureFor(config, false);
+  const blue = figureFor({ ...config, coatColor: '#0369a1' }, false);
+  const white = figureFor({ ...config, hitFlash: true }, false);
+  assertEqual(figureFor({ ...config, unitId: 20 }, false), red);
+  assert(figureFor(config, true) !== red);
+  const pixels = (s) => s.getContext('2d').getImageData(0, 0, s.width, s.height).data;
+  const a = pixels(red), b = pixels(blue), flash = pixels(white);
+  let dyed = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i + 3] < 200) continue;
+    assertEqual(flash[i] + flash[i + 1] + flash[i + 2], 765);
+    if (a[i] > b[i] + 10 && a[i + 2] < b[i + 2] - 10) dyed++;
+  }
+  assert(dyed > 500, 'the seat colour must actually change the suit');
+});
+
+test('render: pavement samples are continuous across world-aligned cache patches', async () => {
+  await preloadArt();
+  function sample(cx, originX) {
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    g.fillStyle = groundSurfaces(g, originX, 0, { cx, cy: 0 }).concrete;
+    g.fillRect(0, 0, 16, 16);
+    return g.getImageData(0, 0, 16, 16).data.join(',');
+  }
+  assertEqual(sample(1, 0), sample(0, -CHUNK_PX));
+  assert(sample(1, 0) !== sample(0, 0), 'the pattern must not restart at a chunk boundary');
+});
+
+test('render: painted city and moving Boss leave world state and canvas transform intact', async () => {
+  await preloadArt();
+  withRenderState({ prepareMap: map => map.generateChunk(0, 0),
+    player: makePlayer({ x: 99, y: 99, isMoving: true, walkPhase: 1 }) }, ({ map }) => {
+    const ground = JSON.stringify(map.getChunk(0, 0).ground);
+    const transform = ctx.getTransform().toString();
+    for (const hour of [12, 19, 23]) {
+      state.gameHour = hour;
+      state.weather.raining = hour === 23;
+      render(0);
+      assertEqual(ctx.getTransform().toString(), transform);
+      assertEqual(state.player.x, 99);
+      assertEqual(state.player.y, 99);
+      assertEqual(JSON.stringify(map.getChunk(0, 0).ground), ground);
+    }
   });
 });

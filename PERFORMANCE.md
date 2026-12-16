@@ -358,3 +358,47 @@ Build cost is a one-time ~2.1 s inside `tools/build-pages.ps1`; runtime cost is 
 coverage was audited against the built sheet, including classes that exist only inside
 `src/ui/*.js` template strings (for example `text-amber-300`, `bg-amber-500/5`, `-mx-1`), so
 the content scan reaches JS-built markup.
+
+## Painted city and high-density displays — `0.21.0`
+
+In local headless Chrome on macOS, compare `c2b2354` with the painted city.
+Use Single Player defaults, seed `19819`, first at spawn and then at the internal
+intersection at `(2 × CHUNK_PX, 2 × CHUNK_PX)`. Wait for the artwork, discard
+15 animation frames at each position and measure 65 consecutive
+`requestAnimationFrame` intervals. The table shows the median of three runs.
+These intervals include display pacing and simulation. The 120 s headless
+simulation benchmark measures a different workload.
+
+| Viewport and device scale | Position | Before median / p90 | After median / p90 |
+|---|---|---:|---:|
+| 1440 × 820 at 2× | Spawn | 16.7 / 16.7 ms | 16.7 / 16.7 ms |
+| 1440 × 820 at 2× | Intersection | 16.7 / 16.7 ms | 16.7 / 16.7 ms |
+| 3840 × 2160 at 1× | Spawn | 16.7 / 16.7 ms | 16.7 / 16.7 ms |
+| 3840 × 2160 at 1× | Intersection | 16.7 / 16.8 ms | 16.7 / 16.7 ms |
+
+The ground LRU keeps the previous pixel budget. At the intersection it held
+21 patches (41,177,124 bytes) at 2× and 62 (41,793,864 bytes) at native 4K.
+Adjusting the density to the viewport avoids rebuilding visible patches every
+frame on large screens. Building canvases share a separate 48 MiB pixel budget.
+The twelve WebP downloads total 2,772,858 bytes. Decoded images, other canvases
+and browser overhead are separate from these cache figures.
+
+## First draw and crew colours — `0.21.1`
+
+Compared the Pages builds of `e20221b` and this patch in local headless Chrome
+on macOS. Medians of three alternating runs per version, seed `19819`.
+Start Single Player after 1.5 s in setup. Measure from clicking Start until
+the first render completes, including match setup. In a separate stress test,
+warm the district at (2, 2.5) chunks, pause simulation and introduce 100
+soldiers across all four teams in one frame. Measure that render with
+`ms_render`. This excludes deferred GPU work.
+
+| Viewport | Start before → after | First crowd draw before → after |
+|---|---:|---:|
+| 1728 × 937 at 2× | 294.0 → 119.8 ms | 51.8 → 15.5 ms |
+| 3840 × 2160 at 1× | 338.8 → 132.0 ms | 55.7 → 20.4 ms |
+
+Bitmap decoding moves work out of the first draw. Idle callbacks reuse the
+existing figure cache. The crowd test needed 31 synchronous colour conversions
+before and zero after. A crowd arriving before idle time is available still
+uses on-demand colouring. Asset sizes and cache limits are unchanged.

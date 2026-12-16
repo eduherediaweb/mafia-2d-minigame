@@ -27,6 +27,8 @@ tailwind.config.js         Tailwind content scan (index.html + src/**/*.js)
 tailwind.input.css         Tailwind entry, compiled at build time
 docs/assets/vendor/        generated tailwind.css (static, no runtime JIT)
 docs/assets/music/         preserved static soundtrack files + generated playlist.json
+docs/assets/noir/          preserved WebP sheets for the city and characters
+assets-src/noir/           PNG masters, excluded from the runtime payload
 src/
   vendor/                  vendored Trystero 0.27 ESM bundles (no CDN at runtime)
   main.js                  thin composition root: net bridge, event wiring, loop, bootstrap
@@ -79,8 +81,14 @@ src/
     mpNet.js               composition root for host + guest multiplayer
   render/
     canvas.js              shared canvas/context references (guarded for tests)
-    renderer.js            frame orchestration: culling, depth sort, layers, ground LRU cache
-    world.js               cached building sprites, roof details, window lights, props
+    renderer.js            high-DPI canvas, culling, depth sort, layers, ground LRU cache
+    art.js                 local asset URLs and asynchronous image decoding
+    streets.js             ground patterns, curb geometry and material transitions
+    world.js               building sprite cache, window lights and fallback drawings
+    buildings.js           brick facades, roof planes, stone trim and cutaways
+    props.js               trees, lamps, parked cars and street furniture
+    lighting.js            reusable light pools and textured reflections
+    figures.js             front and rear sprite frames, palette cache and cast shadows
     weather.js             day/night lamps, ambient tint, capped noir rain
     characters.js          characters + corpses with faction skin tones and cosmetic silhouettes
     effects.js             blood/decals/tracers/casings/sparks/floating text
@@ -631,12 +639,26 @@ per-snapshot unit index (O(n) lookups). Chunk deltas and NAT/TURN work are track
 
 ## Rendering
 
+`main.js` starts `render/art.js` during setup. The loader decodes the local WebP
+sheets under `docs/assets/noir/` independently of the match. The shared `assetUrl`
+helper reads the page's `asset-base` metadata for development and packaged builds.
+Until a sheet decodes, or if it fails, the affected layer uses its canvas fallback.
+Where available, the loader decodes each WebP blob into an ImageBitmap before
+its first draw. Other browsers use an HTML image. After match setup, browsers
+with idle callbacks prepare the active crews' colour variants in short batches
+in the existing figure cache. Any missing variant can still be drawn on demand.
+Art and cache state stay local to the renderer. The camera, controls and radar use
+CSS pixels. The canvas samples up to twice per axis, reducing extra samples above
+8,294,400 backing pixels and always keeping at least one sample per CSS pixel.
+
 `render/renderer.js` culls chunks/tiles to the viewport, collects ground/buildings/props
 and characters into a depth-sorted list, and draws layers: a subtle world-space city
 backdrop (outside the playable chunks), a themed city-limit belt whose four sides are
 seed-shuffled among highway, solid building block, river quay, open sea and rail yard
 (with a hazard barrier, fence, quay or compound wall at the playable edge), ground +
-faction tint (drawn at half alpha), capture bars, turf income labels at the turf centre with the faction name in parentheses, blood decals/corpses, molotov scorch/ground glow,
+faction tint (24% opacity on painted ground, 50% on fallback ground), capture bars,
+turf income labels at the turf centre with the faction name in parentheses, blood
+decals/corpses, molotov scorch/ground glow,
 waypoint and muzzle-accurate aim/reticle UI, characters, then effects (slash arcs, muzzle
 flashes, tracers, blood, sparks, casings, floating text) and the fire overlay (additive
 particle flames, bottles in flight, glass, embers, smoke), with an additive fire glow after
@@ -646,9 +668,8 @@ gradient per flame per frame. Every block has a two-tile promenade, and
 one promenade edge is a painted parking lane of two-tile bays on a seeded side; river/sea
 never occupy touching sides. Each building footprint is drawn as one mass: a shared roof
 plane, one style, one south-face entrance and one upper-floor window band per storey
-(2-7 floors; 2 is rare, 3-6 dominate, 1 is never generated). The ground floor is 24 px
-tall and upper floors are 18 px; entrances are 18 px wide (24 px on landmarks) and upper
-windows are 13-15 x 8 px, two per tile. Non-entrance ground tiles get a shopfront on
+(2–7 floors, usually 3–6). The ground floor is 24 px tall and upper floors are 18 px
+with two window bays per tile. Non-entrance ground tiles get a shopfront on
 commercial styles or ground-floor windows on the residential style instead of extra
 doors. The border building block shows doors
 and windows only on the north side, while its other orientations are roof-only because
@@ -659,10 +680,12 @@ Bank, Casino, Armory or Precinct facade, sign and street-level trim; Bank/Casino
 curb drains, pavement cracks and litter without touching the existing painted
 pedestrian-walk stripes, and those crossings now frame every intersection on both road
 axes; concrete slabs, brick/cobble pavers, stained alleys, grass, dirt/sand, asphalt and
-flat roofs carry subtle procedural texture. Deterministic sidewalk furniture (hydrants, benches, bins, meters,
-news boxes) is depth-sorted with the world and never blocks movement. Ground is cached in
-7×7-tile patches with an 8 px top/left bleed and a 48-entry LRU, so larger chunks do not
-need a full-chunk canvas and curb edges stay seamless at patch boundaries. Every internal
+flat roofs combine painted textures with procedural detail. Deterministic sidewalk
+furniture (hydrants, benches, bins, meters, news boxes) is depth-sorted with the
+world and never blocks movement. Ground uses 7×7-tile patches with an 8 px top/left
+bleed. The LRU shares a pixel budget equivalent to 48 full patches at 1×. It adjusts
+sample density in whole pixels per tile, up to 1.5×, to fit the visible patches.
+The cache clears on a density change or when the material sheet loads. Every internal
 intersection carries one semaphore facing south-to-north traffic; all of them share one
 replicated clock (10 s green, 2 s amber, 10 s red) so they switch together on host and
 guests.
@@ -686,20 +709,21 @@ blade trail; no extra simulation state is added. Boss labels use `formatBossLabe
 `Title <Name> (Syndicate)`. Single-player uses the setup name (default `Player`);
 multiplayer humans default to `Player1`–`Player4` by seat and AI seats to `AI 1`–`AI N`
 in non-human seat order (`config/organizations.js` owns the name helpers). Faction identity
-uses the same organization palette everywhere: `coat` fills the sprite torso, `accent`
-colors the tie, hat band and rank label, and `badge` colors turf tint, minimap territory
-and HUD/lobby swatches. Armored syndicate units wear a translucent neutral vest so the
-faction coat stays readable. Static ground is cached per visible chunk in an LRU of
-offscreen canvases (asphalt grain, curbs, markings); building walls/roofs/roof props are
-cached per building sprite and drawn in the same depth order, with dynamically lit facade
-windows layered on top. Render sections have optional perf timers (world, bodies, markers,
+uses the chosen `coat` on clothes, `accent` on labels and `badge` on turf, radar and
+HUD/lobby swatches. `render/figures.js` selects front or rear paintings by facing,
+mirrors the figure for left turns and keeps the shoes anchored to the ground.
+It caches up to 96 variants by source frame, palette and hit flash. Armor, hands,
+held items and shadows draw separately. Building walls, roofs and roof props share
+a 48 MiB RGBA pixel budget across normal and cutaway sprites. The renderer overlays
+dynamic window lights in depth order. Render sections have optional perf timers (world, bodies, markers,
 collect, sort, objects, labels, effects, atmosphere, minimap) for `PERFORMANCE.md`.
 `core/weather.js` owns the authoritative day/night and rain
 schedule, and `render/weather.js` draws the capped diagonal rain pass in screen space
 whenever that state says rain. Rain is re-decided only when the day/night period flips
 (25% day, 50% night); guns lose 10% accuracy at night and 10% more in rain. The same
-continuous hour drives the lamp intensity (off 08–21, on 22–07, one-hour dusk/dawn fades)
-and a screen-space ambient tint: warm sunny light by day, cool blue by night.
+continuous hour drives the ambient night tint (off 08–21, on 22–07, one-hour fades).
+Painted lamps, windows, water and wet surfaces use a separate visual light curve,
+rising from 16 to 19 and fading from 07 to 10. This leaves visibility rules unchanged.
 `render/minimap.js` caches the faction territory layer, redraws non-boss unit squares into a
 separate dot layer at **10 Hz**, and keeps every boss — player, AI or remote human — as the
 same live white-glowing circle filled with its faction accent. It also overlays the camera
@@ -745,9 +769,9 @@ labels, metadata or empty states.
   active Safehouse, Armory or Precinct; sprint is boss-only, hold-to-run, and guest input
   includes the held state and held-fire flag.
 - `ui/hudCadence.js`: 4 Hz HUD refresh from the main loop.
-- `ui/factionArt.js`: resolves Boss portrait assets from `docs/assets/portraits/` and the
-  inline SVG bust fallback. UI identity only — no `sim/`, `render/` or `net/` import, and the
-  canvas units in `render/characters.js` stay procedural. Orgs ship art through the
+- `ui/factionArt.js` resolves Boss portraits from `docs/assets/portraits/` using the shared
+  `render/art.js` URL helper. The HUD uses its own portraits and inline SVG fallback.
+  Orgs ship portrait art through the
   country-based `PORTRAIT_FILES` map (`COSA_NOSTRA` → `american`, `BRATVA` → `russian`,
   `YAKUZA` → `japanese`, `TRIADS` → `chinese`, `NDRANGHETA` → `italian`, `CARTEL` →
   `mexican`, `NIGERIAN_AYE` → `nigerian`); anything absent (Mocro Maffia, Police/Neutral)

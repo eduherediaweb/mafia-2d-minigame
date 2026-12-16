@@ -5,7 +5,9 @@
 // docs/assets/ (preserved by tools/build-pages.ps1 and embedded in the Windows exe) and
 // resolve identically from the dev root and from the published /docs/ artifact.
 //
-// Portraits are UI identity only. Canvas units stay procedural in render/characters.js.
+// Portraits are UI identity only. Canvas units have their own full-body sheets.
+
+import { assetUrl } from '../render/art.js';
 
 /**
  * Country-based portrait files. Add an org only when its master lands in
@@ -36,21 +38,6 @@ export function orgSlug(id) {
   return String(id || '').toLowerCase().replace(/_/g, '-');
 }
 
-/**
- * Asset root. The dev page serves the real assets under docs/assets/, while the published
- * artifact serves them at its own root; build-pages.ps1 rewrites the meta tag to ./assets/.
- * Mirrors the music-base precedent in audio/engine.js.
- */
-function assetBase() {
-  if (typeof document !== 'undefined') {
-    const meta = document.querySelector('meta[name="asset-base"]');
-    if (meta && meta.content) return new URL(meta.content, document.baseURI);
-  }
-  return new URL('../../docs/assets/', import.meta.url);
-}
-
-const ASSET_BASE = assetBase();
-
 /** True when this org ships a portrait file. Police and Neutral never do. */
 export function hasPortrait(meta) {
   return Boolean(meta && meta.id && PORTRAIT_FILES[meta.id]);
@@ -63,7 +50,7 @@ export function hasPortrait(meta) {
 export function portraitUrl(meta) {
   const file = meta && PORTRAIT_FILES[meta.id];
   if (!file) return FALLBACK_BUST;
-  return new URL(`portraits/${file}.png`, ASSET_BASE).href;
+  return assetUrl(`portraits/${file}.png`);
 }
 
 /**

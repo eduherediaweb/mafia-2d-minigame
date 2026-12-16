@@ -9,7 +9,14 @@ multiplayer** match where each human controls a rival family.
 bundler, no server. The GitHub Pages artifact in `docs/` is produced by minifying each
 source module with esbuild (no bundling).
 
-**Current version:** `0.20.3` — playable, in active development.
+**Current version:** `0.21.0` — playable, in active development.
+
+The painted 2.5D city has brick storefronts, vintage cars and a waterfront lit by
+streetlamps. Each syndicate has its own characters, with coats in your chosen team
+color. To start beside the river and the raised avenue, enter world seed `19819`
+in Single Player with the default map settings.
+
+![American Mafia crew on the waterfront at dusk, with the river to the left and the raised avenue above](tests/screenshots/waterfront-0.21.0.webp)
 
 See [Documentation](#documentation) for the capability index, balance reference, AI tactics,
 architecture, release plan and contribution rules.

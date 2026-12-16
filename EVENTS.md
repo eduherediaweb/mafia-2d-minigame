@@ -84,7 +84,7 @@ the simulation RNG sequence.
 | `main.js` → `showPoliceVictoryNotice` | `match:police-victory` | persistent “Police cleaned the city!” notice |
 | `main.js` → `showCityFreeNotice` | `match:city-free` | persistent “Syndicates retreat!” city-free notice |
 | `main.js` (presentation) | `faction:eliminated`, `match:victory`, `match:defeat`, `match:city-free` | elimination SFX/toast; victory/defeat/city-free end screens |
-| `main.js` (match setup) | `match:initialized` | reset effects, setup UI, recruit labels, HUD |
+| `main.js` (match setup) | `match:initialized` | reset effects, schedule crew artwork during idle time, setup UI, recruit labels, HUD |
 | `net/mpNet.js` (host, wired in `main.js`) | `shot:fired`, `molotov:thrown`, `molotov:ignited`, `police:raid`, `match:police-victory`, `match:city-free`, `match:victory` | broadcast ephemeral SHOT / MOLOTOV / POLICE_RAID / POLICE_VICTORY / CITY_FREE / MATCH_VICTORY to guests |
 
 Snapshot state still comes from the host; events are only for ephemeral presentation.

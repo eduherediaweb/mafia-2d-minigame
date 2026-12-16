@@ -5,7 +5,11 @@ import { PropType } from '../config/enums.js';
 import { createMulberry32 } from '../core/rng.js';
 import { state } from '../core/state.js';
 import { ctx } from './canvas.js';
-import { lampIntensityAt } from './weather.js';
+import { lampIntensityAt, reflectionAt } from './weather.js';
+import { art } from './art.js';
+import { paintBuilding, GLASS_X, GLASS_WIDTH, GLASS_HEIGHT } from './buildings.js';
+import { warmLight, wetReflection } from './lighting.js';
+import { drawFurniture, drawPaintedProp } from './props.js';
 import { getPropFootprint } from '../world/geometry.js';
 
 const BUILDING_SPRITE_PAD = 12;
@@ -77,7 +81,18 @@ function getLampGlowSprite() {
 /** Warm light pools for visible streetlights, drawn before buildings and units. */
 export function drawStreetlightGlows(items) {
   if (!items || items.length === 0) return;
-  const intensity = lampIntensityAt(currentHour());
+  const hour = currentHour();
+  const intensity = lampIntensityAt(hour);
+  if (art('street')) {
+    const light = reflectionAt(hour);
+    for (const item of items) {
+      const x = item.wx + TILE_SIZE / 2;
+      const y = item.wy + TILE_SIZE * 0.6;
+      warmLight(ctx, x, y, 234, 162, light * 0.53);
+      wetReflection(ctx, x, y - 4, 110, 169, light * 0.81);
+    }
+    return;
+  }
   if (intensity <= 0.01) return;
   const sprite = getLampGlowSprite();
   if (!sprite) return;
@@ -369,28 +384,77 @@ function paintBuildingSprite(g, item, wallHeight, cutaway = false) {
   if (!hasWestBuilding) g.fillRect(0, 0, 1, TILE_SIZE);
 }
 
-function getBuildingSprite(item, cutaway = false) {
-  if (!cutaway && item.sprite) return item.sprite;
-  if (cutaway && item.cutawaySprite) return item.cutawaySprite;
+// Do not retain a high-DPI canvas for every tile ever visited in a city.
+const buildingSprites = new Map();
+const MAX_BUILDING_PIXELS = 12 * 1024 * 1024;
+let buildingPixels = 0;
+
+function getBuildingSprite(item, cutaway, wallHeight, painted, scale) {
+  const key = cutaway ? 'cutawaySprite' : 'sprite';
+  const existing = item[key];
+  const entry = buildingSprites.get(existing);
+  if (entry && entry.painted === painted && entry.scale === scale) {
+    buildingSprites.delete(existing);
+    buildingSprites.set(existing, entry);
+    return existing;
+  }
+  if (entry) {
+    buildingSprites.delete(existing);
+    buildingPixels -= existing.width * existing.height;
+  }
   if (typeof document === 'undefined') return null;
-  const wallHeight = Math.max(0, buildingWallHeight(item.elev));
   const sprite = document.createElement('canvas');
-  sprite.width = TILE_SIZE + BUILDING_SPRITE_PAD * 2;
-  sprite.height = TILE_SIZE + wallHeight + BUILDING_SPRITE_PAD * 2;
+  sprite.width = (TILE_SIZE + BUILDING_SPRITE_PAD * 2) * scale;
+  sprite.height = (TILE_SIZE + (item.hasSouthBuilding ? 0 : wallHeight) + BUILDING_SPRITE_PAD * 2) * scale;
   const g = sprite.getContext('2d');
   if (!g) return null;
+  g.scale(scale, scale);
   g.translate(BUILDING_SPRITE_PAD, BUILDING_SPRITE_PAD);
-  paintBuildingSprite(g, item, wallHeight, cutaway);
-  if (cutaway) item.cutawaySprite = sprite;
-  else item.sprite = sprite;
+  if (painted) {
+    const hash = hashWindow(item.seed ?? 0, item.wx, item.wy, 7, 11);
+    paintBuilding(g, item, wallHeight, cutaway, hash);
+  } else paintBuildingSprite(g, item, wallHeight, cutaway);
+  item[key] = sprite;
+  buildingSprites.set(sprite, { item, key, painted, scale });
+  buildingPixels += sprite.width * sprite.height;
+  while (buildingPixels > MAX_BUILDING_PIXELS) {
+    const [old, entry] = buildingSprites.entries().next().value;
+    if (entry.item[entry.key] === old) entry.item[entry.key] = null;
+    buildingPixels -= old.width * old.height;
+    buildingSprites.delete(old);
+  }
   return sprite;
 }
 
-function drawWindowLights(item, wallHeight) {
+function drawWindowLights(item, wallHeight, painted) {
   const wallTop = item.wy + TILE_SIZE - wallHeight;
   const hour = state.gameHour || 0;
   const tickTimer = state.tickTimer || 0;
   const layout = windowLayout(item, wallHeight);
+  const front = painted && art('frontages');
+  if (front) {
+    const light = reflectionAt(currentHour());
+    if (item.isDoorTile) {
+      const doorX = item.wx + TILE_SIZE / 2;
+      const base = item.wy + TILE_SIZE;
+      warmLight(ctx, doorX, base - 8, 77, 64, light * 0.28);
+      wetReflection(ctx, doorX, base + 7, 60, 84, light * 0.54);
+    }
+    ctx.save();
+    for (let row = 0; row < layout.rows.length; row++) {
+      for (let col = 0; col < GLASS_X.length; col++) {
+        const seed = item.seed ?? 0;
+        if (!isWindowLit(seed, item.wx, item.wy, row, col, hour)) continue;
+        const hash = hashWindow(seed, item.wx, item.wy, row, col);
+        const flicker = windowLightAlpha(hash, hour, tickTimer, state.tickDuration || 15);
+        ctx.globalAlpha = 0.15 + light * (0.32 + flicker * 0.62);
+        ctx.drawImage(front, 342, 84, 64, 72, item.wx + GLASS_X[col],
+          wallTop + layout.rows[row] - 0.5, GLASS_WIDTH, GLASS_HEIGHT);
+      }
+    }
+    ctx.restore();
+    return;
+  }
   for (let row = 0; row < layout.rows.length; row++) {
     for (let col = 0; col < layout.columns.length; col++) {
       const hash = hashWindow(item.seed ?? 0, item.wx, item.wy, row, col);
@@ -407,17 +471,21 @@ function drawWindowLights(item, wallHeight) {
   }
 }
 
-export function drawBuilding(item, cutaway = false) {
+export function drawBuilding(item, cutaway = false, density = 1) {
   const wallHeight = Math.max(0, buildingWallHeight(item.elev));
-  const sprite = getBuildingSprite(item, cutaway);
+  const painted = Boolean(art('frontages') && art('trim') && art('materials'));
+  const scale = painted ? density : 1;
+  const sprite = getBuildingSprite(item, cutaway, wallHeight, painted, scale);
   if (!sprite) return;
-  ctx.drawImage(sprite, item.wx - BUILDING_SPRITE_PAD, item.wy - wallHeight - BUILDING_SPRITE_PAD);
-  if (!item.hasSouthBuilding && wallHeight > 0) drawWindowLights(item, wallHeight);
+  ctx.drawImage(sprite, item.wx - BUILDING_SPRITE_PAD, item.wy - wallHeight - BUILDING_SPRITE_PAD,
+    sprite.width / scale, sprite.height / scale);
+  if (!item.hasSouthBuilding && wallHeight > 0) drawWindowLights(item, wallHeight, painted);
 }
 
 export function drawProp(item) {
   const { wx, wy, prop, color, vertical, curbSide } = item;
   const rect = getPropFootprint(prop, wx, wy, vertical, curbSide, item.span || 1);
+  if (drawPaintedProp(ctx, item, rect, reflectionAt(currentHour()))) return;
   if (prop === PropType.CAR && rect) {
     const { x: rx, y: ry, w: rw, h: rh } = rect;
     const horizontal = !vertical;
@@ -540,6 +608,7 @@ export function drawStreetDetail(item) {
   const cx = item.wx + TILE_SIZE / 2;
   const cy = item.wy + TILE_SIZE * 0.7;
   const { kind, seed = 0 } = item;
+  if (drawFurniture(ctx, kind, cx, cy, kind === 'bench' && seed % 2 !== 0)) return;
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
   ctx.beginPath();

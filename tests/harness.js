@@ -12,6 +12,13 @@ export function assert(condition, message = 'assertion failed') {
   if (!condition) throw new Error(message);
 }
 
+// HUD amounts use the browser's locale. Keep the exact amounts and symbols
+// under test even when the thousands separator is a dot, space or absent.
+const numbers = new Intl.NumberFormat();
+export function expectedDollars(amount) {
+  return '$' + numbers.format(amount);
+}
+
 export function deepEqual(a, b) {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return false;

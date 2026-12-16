@@ -69,7 +69,8 @@ export function onUnitDied({ unit, faction, rank, x, y, facing, fallAngle, isBos
     facing,
     fallAngle,
     skinColorFor(faction, unit?.id),
-    Boolean(unit && unit.burnTimer > 0)
+    Boolean(unit && unit.burnTimer > 0),
+    unit?.id
   );
   if (!isPlayer) {
     addFloatingText(x, y - (isBoss ? 44 : 38), isBoss ? 'BOSS KILLED!' : 'ELIMINATED', '#f43f5e');

@@ -87,7 +87,7 @@ function drawBossDot(ctx, x, y, accent) {
   ctx.restore();
 }
 
-export function renderMinimap(dt = 1 / 60) {
+export function renderMinimap(dt = 1 / 60, viewW = canvas.width, viewH = canvas.height) {
   if (state.world.chunks.size === 0) return;
 
   const layout = getMinimapLayout(
@@ -239,11 +239,11 @@ export function renderMinimap(dt = 1 / 60) {
   // Camera viewport reticle: white core over a warm glow.
   const camTopLeft = worldToMinimap(
     layout,
-    state.camera.x - canvas.width / 2,
-    state.camera.y - canvas.height / 2
+    state.camera.x - viewW / 2,
+    state.camera.y - viewH / 2
   );
-  const camW = (canvas.width / CHUNK_PX) * cellSize;
-  const camH = (canvas.height / CHUNK_PX) * cellSize;
+  const camW = (viewW / CHUNK_PX) * cellSize;
+  const camH = (viewH / CHUNK_PX) * cellSize;
   minimapCtx.save();
   minimapCtx.shadowColor = '#fbbf24';
   minimapCtx.shadowBlur = 8;

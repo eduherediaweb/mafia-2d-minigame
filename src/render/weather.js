@@ -21,6 +21,13 @@ export function lampIntensityAt(hour) {
   return h - 21;
 }
 
+// The last low sunlight catches wet stone and glass before the night cycle.
+// This is a material highlight, independent of the simulation's visibility.
+export function reflectionAt(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  return Math.min(1, Math.max(0, (h - 16) / 3, (10 - h) / 3));
+}
+
 /** Warm day light fades in as the lamps fade out. */
 export function sunIntensityAt(hour) {
   return 1 - lampIntensityAt(hour);
@@ -28,7 +35,7 @@ export function sunIntensityAt(hour) {
 
 export function drawAmbientLight(ctx, width, height, hour) {
   const night = lampIntensityAt(hour);
-  const sun = 1 - night;
+  const sun = (1 - night) * (1 - 0.9 * reflectionAt(hour));
   ctx.save();
   if (sun > 0.01) {
     ctx.globalCompositeOperation = 'screen';
@@ -36,7 +43,8 @@ export function drawAmbientLight(ctx, width, height, hour) {
     ctx.fillRect(0, 0, width, height);
   }
   if (night > 0.01) {
-    ctx.globalCompositeOperation = 'source-over';
+    // Darken midtones without turning lamp filaments and reflections grey.
+    ctx.globalCompositeOperation = 'overlay';
     ctx.fillStyle = `rgba(18, 30, 52, ${(0.48 * night).toFixed(3)})`;
     ctx.fillRect(0, 0, width, height);
   }

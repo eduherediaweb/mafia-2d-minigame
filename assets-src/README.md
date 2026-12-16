@@ -8,6 +8,7 @@ referenced by `src/`. Only the normalized copies under `docs/assets/` are fetche
 
 ```
 assets-src/
+  noir/         PNG masters for world materials and sprites
   portraits/    1254x1254 PNG masters, transparent background, country names
     american.png
     russian.png
@@ -17,12 +18,42 @@ assets-src/
     mexican.png
     nigerian.png
   prompts/      the exact generation specs, per asset family
+    noir.md
     portraits.md
     crests.md
   README.md     this file
 ```
 
-## Why the masters are committed
+## City and character sheets
+
+The [generation prompts](prompts/noir.md) describe the art direction. The twelve
+PNG masters here correspond to WebP files in `docs/assets/noir/`. All coordinates
+in `src/render/` refer to the **WebP** sizes. Keep the full sheet framing when
+exporting so the feet, window bays and trim line up. The renderer adds cast shadows,
+lights and labels, and recolors the olive fabric for the selected team.
+
+| Sheet | PNG | WebP | Alpha |
+|---|---:|---:|---|
+| `bosses-1` | 1448 × 1086 | 720 × 540 | yes |
+| `bosses-2` | 1448 × 1086 | 720 × 540 | yes |
+| `crew-1` | 1448 × 1086 | 720 × 540 | yes |
+| `crew-2` | 1448 × 1086 | 720 × 540 | yes |
+| `extras` | 1448 × 1086 | 720 × 540 | yes |
+| `materials` | 1254 × 1254 | 1056 × 1056 | no |
+| `frontages` | 1536 × 1024 | 1536 × 1024 | no |
+| `street` | 1254 × 1254 | 768 × 768 | yes |
+| `waterfront` | 1254 × 1254 | 1254 × 1254 | no |
+| `transport` | 1254 × 1254 | 1254 × 1254 | yes |
+| `trim` | 1536 × 1024 | 1536 × 1024 | yes |
+| `landmarks` | 1254 × 1254 | 640 × 640 | no |
+
+For an art update, encode only the changed master with `cwebp` using
+`-m 6 -q 91 -alpha_q 100`. Add `-resize WIDTH HEIGHT` when the export size differs.
+The WebP sheets ship as static assets. Building or playing the game requires
+no encoder. After changing a sheet, run the browser render tests and check
+the city with the seed in `tests/SMOKE.md` on both pages.
+
+## Why the portrait masters are committed
 
 Image generation is not deterministic. A regenerated "Bratva Boss" will not be the same
 character — different face, different fur, different proportions. The committed master is
@@ -37,7 +68,7 @@ If the set ever grows past ~30 MB (rank variants, alternates), re-export the mas
 before committing new ones and keep the 1254² originals outside the repo. 512 is still 1.6×
 the largest on-screen use, so it loses nothing that ships.
 
-## Measured facts (2026-12-14)
+## Portrait measurements (2026-12-14)
 
 | File | Bytes | Dimensions | Format |
 |---|---:|---|---|
@@ -60,7 +91,7 @@ required.** Do not "fix" the framing of future masters either; match it.
 Masters use **country names** (the pending Mocro Maffia master is `moroccan.png`). Keep the
 org id → country filename mapping in `src/ui/factionArt.js` (`PORTRAIT_FILES`) in sync.
 
-## Export pipeline
+## Portrait export pipeline
 
 1. Drop the master in `assets-src/portraits/<country>.png` (`american.png`, `russian.png`,
    `japanese.png`, `chinese.png`, `italian.png`, `mexican.png`, `nigerian.png`,
