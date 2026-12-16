@@ -46,7 +46,8 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - [ ] On both the development page and `/docs/`, start a default match with seed
   `19819`. At dusk check the lamp reflections on the raised avenue, the river on
   the left, the brick entrance and the Boss in a fedora. All twelve WebP sheets
-  load locally. Turn, walk north and south, then check the coat color, hand position,
+  load locally as `image/webp`. Verify the server MIME type on `/docs/` and the
+  packaged exe. Turn, walk north and south, then check the coat color, hand position,
   ground contact and nameplate. Confirm the radar covers the same streets at 1× and 2×.
   Compare the [original](screenshots/waterfront-0.20.3.webp) and
   [painted waterfront](screenshots/waterfront-0.21.0.webp) at 19:00. Both captures

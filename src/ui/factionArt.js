@@ -7,7 +7,7 @@
 //
 // Portraits are UI identity only. Canvas units have their own full-body sheets.
 
-import { assetUrl } from '../render/art.js';
+import { assetUrl } from '../core/assetUrl.js';
 
 /**
  * Country-based portrait files. Add an org only when its master lands in

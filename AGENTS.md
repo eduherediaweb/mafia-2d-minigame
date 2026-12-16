@@ -8,7 +8,7 @@ Rules for AI/human contributors. One source of truth per topic:
 - `ARCHITECTURE.md` — layers, modules, data flow, invariants.
 - `BALANCE.md` — tuning numbers and their executable-source map.
 - `TACTICS.md` — current AI operational stance, directives and rules of engagement.
-- `PLAN.md` — phase status and future ideas. **Current: `0.17.0` Molotov cocktail + audio realism: thrown fire, bottle economy, AI throws/avoidance, MP fire sync, stereo panning, urban reverb, distinct Glock/MP9 reports, formant screams/groans and crackle textures.**
+- `PLAN.md` — phase status and future ideas. **Current: `0.21.2` Painted 2.5D city and crew art with high-DPI rendering, WebP serving, shared asset URLs and fallback coverage.**
 - `PERFORMANCE.md` — benchmark protocol, medians and before/after optimization log.
 - `EVENTS.md` — event-bus contract (implemented).
 - `tests/SMOKE.md` — manual smoke checklist.

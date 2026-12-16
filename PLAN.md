@@ -84,6 +84,10 @@ the executable plan; do not duplicate the architecture description here.
   7 Soldiers per tick. Full-map ceilings are 31/121/261/436/661 at 5/10/15/20/25.
   Equipment shops are limited to owned active Safehouses, Armories and Precincts; AI bosses
   that need gear path to the nearest of those.
+- **`0.21.2` — DONE:** post-merge cleanup. WebP sheets are served as `image/webp`
+  by the local and Windows servers, portrait and world asset URLs share a neutral
+  `core/assetUrl.js` helper, and tests cover missing-art fallback plus idle crew
+  warmup.
 - **`0.21.0` — DONE** Painted 2.5D waterfront, streets, buildings and characters.
   The new art follows the existing seed, camera, clock and team colors. High-density
   displays keep the same field of view and the same controls.
