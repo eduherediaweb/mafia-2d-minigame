@@ -1133,6 +1133,33 @@ test('render: dusk reflections follow the clock independently of night visibilit
   assertEqual(reflectionAt(8.5), 0.5);
 });
 
+test('render: missing artwork resolves to fallback without rejecting', async () => {
+  assertEqual(art('materials'), undefined, 'artwork has not loaded yet');
+  const originalFetch = window.fetch;
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.includes('/assets/noir/')) return Promise.resolve(new Response('', { status: 404 }));
+    return originalFetch.call(window, input, init);
+  };
+  try {
+    const isolated = await import(
+      new URL('../src/render/art.js?missing-art-test', import.meta.url).href
+    );
+    const ready = isolated.preloadArt();
+    assertEqual(ready, isolated.preloadArt(), 'one request per sheet');
+    assertEqual(await ready, false, 'missing sheets report failure');
+    assertEqual(isolated.art('materials'), undefined, 'missing sheet stays unavailable');
+    assertEqual(isolated.art('extras'), undefined, 'all missing sheets are skipped');
+  } finally {
+    window.fetch = originalFetch;
+  }
+  assertEqual(
+    figureFor({ orgId: 'COSA_NOSTRA', unitId: 0 }, false),
+    null,
+    'figures fall back while sheets are unavailable'
+  );
+});
+
 // Keep the procedural smoke tests above independent of image loading. The
 // remaining tests exercise the real local WebP files in the browser.
 test('render: decoded sheets replace a cached fallback and preserve roof cutaway', async () => {
@@ -1196,6 +1223,38 @@ test('render: figure palette, walk direction and damage flash do not leak across
     if (a[i] > b[i] + 10 && a[i + 2] < b[i + 2] - 10) dyed++;
   }
   assert(dyed > 500, 'the seat colour must actually change the suit');
+});
+
+test('render: idle crew warmup prepares front and rear colour variants', async () => {
+  await preloadArt();
+  const originalIdle = window.requestIdleCallback;
+  const originalGetContext = HTMLCanvasElement.prototype.getContext;
+  let canvases = 0;
+  window.requestIdleCallback = (callback) => {
+    callback({ didTimeout: false, timeRemaining: () => 50 });
+    return 1;
+  };
+  HTMLCanvasElement.prototype.getContext = function (...args) {
+    if (args[0] === '2d') canvases += 1;
+    return originalGetContext.apply(this, args);
+  };
+  try {
+    const isolated = await import(
+      new URL('../src/render/figures.js?idle-warmup-test', import.meta.url).href
+    );
+    await isolated.prepareCrew([{ id: 'BRATVA', coat: '#0369a1', skins: ['#e0b08a'] }]);
+    assert(canvases >= 2, `expected front and rear warmup canvases, got ${canvases}`);
+    assert(
+      isolated.figureFor(
+        { orgId: 'BRATVA', coatColor: '#0369a1', skinColor: '#e0b08a', unitId: 0 },
+        false
+      ),
+      'front warmup variant should be cached'
+    );
+  } finally {
+    window.requestIdleCallback = originalIdle;
+    HTMLCanvasElement.prototype.getContext = originalGetContext;
+  }
 });
 
 test('render: pavement samples are continuous across world-aligned cache patches', async () => {
