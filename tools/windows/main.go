@@ -53,14 +53,15 @@ func buildStamp() time.Time {
 func init() {
 	// Go's built-in MIME table covers html/css/js/mjs/json/png/svg; add the rest.
 	for ext, typ := range map[string]string{
-		".ico":  "image/x-icon",
-		".mp3":  "audio/mpeg",
-		".ogg":  "audio/ogg",
-		".wav":  "audio/wav",
-		".m4a":  "audio/mp4",
-		".flac": "audio/flac",
-		".txt":  "text/plain; charset=utf-8",
-		".md":   "text/plain; charset=utf-8",
+		".ico":         "image/x-icon",
+		".webp":        "image/webp",
+		".mp3":         "audio/mpeg",
+		".ogg":         "audio/ogg",
+		".wav":         "audio/wav",
+		".m4a":         "audio/mp4",
+		".flac":        "audio/flac",
+		".txt":         "text/plain; charset=utf-8",
+		".md":          "text/plain; charset=utf-8",
 		".webmanifest": "application/manifest+json",
 	} {
 		_ = mime.AddExtensionType(ext, typ)
