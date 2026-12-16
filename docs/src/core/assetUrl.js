@@ -1,0 +1,1 @@
+function o(t){const e=typeof document<"u"&&document.querySelector('meta[name="asset-base"]'),n=e?.content?new URL(e.content,document.baseURI):new URL("../../docs/assets/",import.meta.url);return new URL(t,n).href}export{o as assetUrl};

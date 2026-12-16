@@ -49,6 +49,7 @@ src/
     events.js              synchronous, isolated event bus (sim -> presentation facts)
     spatial.js             chunk buckets for perception + 64 px collision grid for movement
     perf.js                optional zero-cost-when-disabled performance counters
+    assetUrl.js            shared base-aware URLs for docs/assets files
   world/
     chunk.js               DistrictChunk: seeded 21×21 blocks, solid mask + car rect cache
     city.js                CityMap: chunk store, tile queries, collision, ring expansion
@@ -82,7 +83,7 @@ src/
   render/
     canvas.js              shared canvas/context references (guarded for tests)
     renderer.js            high-DPI canvas, culling, depth sort, layers, ground LRU cache
-    art.js                 local asset URLs and asynchronous image decoding
+    art.js                 asynchronous image decoding for the painted city and crew sheets
     streets.js             ground patterns, curb geometry and material transitions
     world.js               building sprite cache, window lights and fallback drawings
     buildings.js           brick facades, roof planes, stone trim and cutaways
@@ -641,7 +642,8 @@ per-snapshot unit index (O(n) lookups). Chunk deltas and NAT/TURN work are track
 
 `main.js` starts `render/art.js` during setup. The loader decodes the local WebP
 sheets under `docs/assets/noir/` independently of the match. The shared `assetUrl`
-helper reads the page's `asset-base` metadata for development and packaged builds.
+helper in `core/assetUrl.js` reads the page's `asset-base` metadata for development
+and packaged builds.
 Until a sheet decodes, or if it fails, the affected layer uses its canvas fallback.
 Where available, the loader decodes each WebP blob into an ImageBitmap before
 its first draw. Other browsers use an HTML image. After match setup, browsers
@@ -770,7 +772,7 @@ labels, metadata or empty states.
   includes the held state and held-fire flag.
 - `ui/hudCadence.js`: 4 Hz HUD refresh from the main loop.
 - `ui/factionArt.js` resolves Boss portraits from `docs/assets/portraits/` using the shared
-  `render/art.js` URL helper. The HUD uses its own portraits and inline SVG fallback.
+  `core/assetUrl.js` helper. The HUD uses its own portraits and inline SVG fallback.
   Orgs ship portrait art through the
   country-based `PORTRAIT_FILES` map (`COSA_NOSTRA` → `american`, `BRATVA` → `russian`,
   `YAKUZA` → `japanese`, `TRIADS` → `chinese`, `NDRANGHETA` → `italian`, `CARTEL` →
