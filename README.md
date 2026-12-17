@@ -9,7 +9,7 @@ multiplayer** match where each human controls a rival family.
 bundler, no server. The GitHub Pages artifact in `docs/` is produced by minifying each
 source module with esbuild (no bundling).
 
-**Current version:** `0.21.2` — playable, in active development.
+**Current version:** `0.22.0` — playable, in active development.
 
 The painted 2.5D city has brick storefronts, vintage cars and a waterfront lit by
 streetlamps. Each syndicate has its own characters, with coats in your chosen team
@@ -20,6 +20,10 @@ in Single Player with the default map settings.
 
 See [Documentation](#documentation) for the capability index, balance reference, AI tactics,
 architecture, release plan and contribution rules.
+
+## Learn to play
+
+Open **Field Manual → Watch tutorial** for a chaptered English video, or **I'm new** to practice. The play icon next to session info reopens the video. Solo play pauses while you watch. Multiplayer continues. The video ships with the game and loads only when opened.
 
 ## Controls
 

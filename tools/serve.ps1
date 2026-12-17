@@ -42,6 +42,7 @@ public class TinyHttpServer
             { ".mp3",  "audio/mpeg" },
             { ".ogg",  "audio/ogg" },
             { ".wav",  "audio/wav" },
+            { ".mp4",  "video/mp4" },
             { ".m4a",  "audio/mp4" },
             { ".flac", "audio/flac" },
             { ".md",   "text/plain; charset=utf-8" }

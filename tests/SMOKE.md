@@ -364,3 +364,7 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
   widget cannot delay the first frame.
 - [ ] Offline, the **Tip me** button still works as a normal link and no console error stops
   gameplay; the multiplayer connect attempt fails with a message, not a freeze.
+
+### Tutorial video
+- From Field Manual, open Watch tutorial, jump to Street battle and toggle fullscreen. Close with Escape. Check training and Play now separately.
+- With music enabled in solo, open the HUD play icon. Confirm music and simulation pause, gameplay keys stay inactive and closing resumes play. In multiplayer confirm the warning and continuous simulation.

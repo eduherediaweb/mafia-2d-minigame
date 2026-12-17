@@ -21,6 +21,13 @@ function resolveMusicDir() {
 
 const MUSIC_DIR = resolveMusicDir();
 let musicAudio = null;
+let musicSuspended = false;
+
+export function suspendMusic(suspended) {
+  musicSuspended = suspended;
+  if (suspended) musicAudio?.pause();
+  else if (musicEnabled) playCurrentTrack();
+}
 let playlist = [];
 let playlistPromise = null;
 const failedTracks = new Set();
@@ -118,6 +125,7 @@ function playCurrentTrack() {
   if (!musicEnabled) return;
   loadPlaylist().then(() => {
     if (!musicEnabled || playlist.length === 0) return;
+    if (musicSuspended) return;
     if (failedTracks.has(currentMusicTrack)) {
       advanceTrack();
       return;

@@ -87,6 +87,18 @@ export function handleFactionRowKeyDown(event, actions = {}) {
   return activateFactionRow(event, actions);
 }
 
+// Losing focus can swallow keyup events; clear held keys and send a stop so the
+// guest boss never keeps walking into a wall after alt-tab/HUD clicks.
+export function releaseAllKeys() {
+  const hadInput = state.keys.size > 0 || state.sprintButtonHeld || state.mouseFiring;
+  state.keys.clear();
+  state.sprintButtonHeld = false;
+  state.mouseFiring = false;
+  if (hadInput && state.net && state.net.isGuest()) {
+    state.net.flushGuestInput();
+  }
+}
+
 export function initInput() {
 function releaseSpectateFollow() {
   if (state.isSpectating) state.spectateFollowFaction = null;
@@ -315,17 +327,6 @@ window.addEventListener('keyup', (e) => {
   }
 });
 
-// Losing focus can swallow keyup events; clear held keys and send a stop so the
-// guest boss never keeps walking into a wall after alt-tab/HUD clicks.
-function releaseAllKeys() {
-  const hadInput = state.keys.size > 0 || state.sprintButtonHeld || state.mouseFiring;
-  state.keys.clear();
-  state.sprintButtonHeld = false;
-  state.mouseFiring = false;
-  if (hadInput && state.net && state.net.isGuest()) {
-    state.net.flushGuestInput();
-  }
-}
 window.addEventListener('blur', releaseAllKeys);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) releaseAllKeys();

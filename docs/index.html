@@ -14,6 +14,31 @@
 </head>
 <body class="w-screen h-screen flex flex-col">
 
+  <dialog id="tutorial-video" aria-labelledby="video-title">
+    <div class="video-toolbar">
+      <h2 id="video-title">How to play</h2>
+      <select id="video-chapter" aria-label="Jump to chapter">
+        <option value="0">0:00 · The objective</option>
+        <option value="25">0:25 · Gear up</option>
+        <option value="45">0:45 · Street combat</option>
+        <option value="65">1:05 · Movement and radar</option>
+        <option value="80">1:20 · Take the block</option>
+        <option value="90">1:30 · Crew orders</option>
+        <option value="105">1:45 · Street battle</option>
+        <option value="130">2:10 · Safehouses</option>
+        <option value="145">2:25 · Win the city</option>
+      </select>
+      <button id="video-close" type="button" autofocus>Close</button>
+    </div>
+    <video controls playsinline preload="none" aria-label="How to play Hrodic's Mafia in English"></video>
+    <p id="video-error" role="alert" hidden>Video unavailable. You can still practice in the Field Manual.</p>
+    <div class="video-toolbar">
+      <span id="video-status"></span>
+      <button type="button" id="video-train">Start interactive training</button>
+      <button type="button" id="video-play">Play now</button>
+    </div>
+  </dialog>
+
   <!-- Top HUD Header: brand/meta / critical telemetry / session controls -->
   <header id="hud-topbar" class="hud-topbar z-20">
     <div id="hud-zone-left" class="hud-zone hud-zone-left">
@@ -35,6 +60,7 @@
       <button id="btn-hud-info" type="button" class="hud-info-btn" aria-label="Session information"
               aria-expanded="false" aria-controls="hud-info-popover" title="Session information">i</button>
 
+      <button id="btn-hud-video" type="button" class="hud-info-btn" aria-label="Watch tutorial" title="Watch tutorial" aria-haspopup="dialog">▶</button>
       <a id="btn-support" href="https://ko-fi.com/hrodic" target="_blank" rel="noopener noreferrer"
          aria-label="Tip me on Ko-fi" title="Tip me on Ko-fi" class="hud-tip-pill">☕ Tip me</a>
     </div>
@@ -949,9 +975,13 @@
                 <p class="text-[11px] text-zinc-400">Learn the controls, then jump into a solo match.</p>
               </div>
               <div class="manual-entry-actions" role="group" aria-label="Start playing">
+                <button id="btn-manual-video" type="button" class="manual-entry-card manual-entry-card-video" aria-haspopup="dialog">
+                  <span class="manual-entry-title">▶ Watch tutorial</span>
+                  <span class="manual-entry-sub">Learn the basics · 2:35</span>
+                </button>
                 <button id="btn-manual-tutorial" type="button" class="manual-entry-card manual-entry-card-tutorial">
                   <span class="manual-entry-title">I'm new</span>
-                  <span class="manual-entry-sub">Teach me how to play</span>
+                  <span class="manual-entry-sub">Practice step by step</span>
                 </button>
                 <button id="btn-manual-play" type="button" class="manual-entry-card manual-entry-card-play">
                   <span class="manual-entry-title">I know how to play</span>
@@ -1588,6 +1618,11 @@
               </div>
               <ol class="manual-changelog-list">
                 <li>
+                  <span class="manual-changelog-date">2026-12-17</span>
+                  <span class="manual-changelog-version">0.22</span>
+                  <span>Watch a chaptered video on combat, turf and crew orders from the Field Manual or the play icon in the HUD.</span>
+                </li>
+                <li>
                   <span class="manual-changelog-date">2026-12-15</span>
                   <span class="manual-changelog-version">0.21</span>
                   <span>All eight syndicates have new looks in a painted 2.5D city with vintage cars, brick storefronts and lamplight reflected on the waterfront.</span>
@@ -1631,11 +1666,6 @@
                   <span class="manual-changelog-date">2026-12-08</span>
                   <span class="manual-changelog-version">0.16</span>
                   <span>Learn-by-playing tutorial covering movement, combat, shop, radar, turf, Safehouses, recruitment, orders and a final kill.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-12-08</span>
-                  <span class="manual-changelog-version">0.15</span>
-                  <span>Nigerian Aye and Mocro Maffia join the roster, with a faction-equivalence table.</span>
                 </li>
               </ol>
             </div>
