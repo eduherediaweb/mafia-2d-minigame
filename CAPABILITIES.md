@@ -61,6 +61,7 @@ commit as the capability; do not list unshipped ideas here.
 | CAP-26 | Offline assets | No third-party code at runtime: Tailwind compiles to a static stylesheet and Trystero ships vendored, so the page and the Windows exe load with no CDN; single-player and same-origin multi-tab play work without network. Cross-machine play still needs the public signaling relays. | `ARCHITECTURE.md` (Architecture summary, Networking); `src/vendor/`; `tools/vendor-assets.ps1`; `tools/build-pages.ps1` |
 | CAP-27 | Boss portraits | Seven of eight syndicates ship country-named Boss portraits (American, Russian, Japanese, Chinese, Italian, Mexican, Nigerian) used in the HUD brand frame, the multiplayer lobby seats, and the victory/defeat banners; Mocro Maffia and Police fall back to an inline silhouette, and the seat palette tints the tile ring rather than the portrait. | `ARCHITECTURE.md` (UI); `src/ui/factionArt.js`; `docs/assets/portraits/`; `assets-src/README.md` |
 | CAP-28 | Painted city and crews | A 2.5D city with dusk reflections, distinct landmark entrances, period vehicles and front and rear views of all eight syndicates and the police. Coats use the selected team colors. | `ARCHITECTURE.md` (Rendering), `src/render/`, `docs/assets/noir/`, `assets-src/README.md` |
+| CAP-29 | Video tutorial | Watch a chaptered walkthrough from the Field Manual or HUD, then practice or start solo play from setup. | `src/ui/tutorialVideo.js`, `docs/assets/video/how-to-play-en.mp4` |
 
 ## Keeping the index honest
 

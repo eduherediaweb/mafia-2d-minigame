@@ -2652,3 +2652,49 @@ body.spectating #management-panel,
 body.spectating #action-bar {
   display: none;
 }
+
+.manual-entry-card-video {
+  border-color: #25648c;
+  background: linear-gradient(180deg, #10283e, #0d1d2c);
+}
+.manual-entry-card-video .manual-entry-sub, #btn-hud-video { color: #7dd3fc; }
+#tutorial-video {
+  margin: auto;
+  padding: 0;
+  width: min(96vw, 1280px, calc((100dvh - 132px) * 16 / 9));
+  min-width: min(92vw, 480px);
+  max-height: 96dvh;
+  background: #101218;
+  color: #f4f4f5;
+  border: 1px solid #73552b;
+  border-radius: 14px;
+}
+#tutorial-video::backdrop { background: rgb(3 5 9 / 88%); }
+#tutorial-video video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 68dvh;
+  background: black;
+}
+.video-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+#video-title { font-size: 17px; color: #fcd584; margin-right: auto; }
+#video-status { color: #c4c4cc; margin-right: auto; }
+.video-toolbar :is(button, select) {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid #474751;
+  background: #20232b;
+  cursor: pointer;
+}
+#video-train { color: #fde68a; border-color: #956b2c; }
+#video-play { color: #a7f3d0; background: #10392c; border-color: #14825e; }
+.video-toolbar button:hover { filter: brightness(1.35); }
+#video-error { padding: 10px; color: #fecaca; }

@@ -27,6 +27,7 @@ tailwind.config.js         Tailwind content scan (index.html + src/**/*.js)
 tailwind.input.css         Tailwind entry, compiled at build time
 docs/assets/vendor/        generated tailwind.css (static, no runtime JIT)
 docs/assets/music/         preserved static soundtrack files + generated playlist.json
+docs/assets/video/         preserved offline English tutorial MP4 (loaded on demand)
 docs/assets/noir/          preserved WebP sheets for the city and characters
 assets-src/noir/           PNG masters, excluded from the runtime payload
 src/
@@ -114,6 +115,7 @@ src/
     hudCadence.js          presentation cadence (4 Hz HUD refresh) driven by main.js
     version.js             applies GAME_VERSION to title + HUD/modal labels
     tutorial.js            coach card, key/button highlights, arrow and completion actions
+    tutorialVideo.js       on-demand chaptered video dialog, solo pause and music suspend
     menus.js               setup modal tabs, crew limits, lobby buttons, toast, map-size controls
     input.js               keyboard/mouse/minimap + HUD action bindings
     commandBridge.js       input boundary: guests stream, host/single dispatch
@@ -170,11 +172,15 @@ inside functions called after module evaluation (never at top level).
 4. Starts the rAF loop when `state.gameStarted`: fixed `1/120` simulation steps through an
    accumulator (frame delta clamped to `0.25s`, max `8` catch-up steps), then one
    presentation pass (camera/particles) and one render with render dt. Guests skip fixed
-   steps and run `updateGuest(renderDt)` once per frame.
+   steps and run `updateGuest(renderDt)` once per frame. While the tutorial video dialog
+   pauses a solo match (`videoPausesMatch()`), simulation and rendering wait and input keys
+   are released; active multiplayer keeps running with a warning.
 5. When the tab is hidden, `core/hiddenSim.js` runs host/single-player fixed steps from a
    timer without rendering; rAF resumes and the accumulator resets when visible. Guests
-   never simulate. Browsers may still throttle background timers.
-6. Boots UI/input (`applyVersionLabels`, `initMenus`, `initInput`) and setup renderers.
+   never simulate. Browsers may still throttle background timers. The timer also skips
+   solo matches paused by the tutorial video.
+6. Boots UI/input (`applyVersionLabels`, `initMenus`, `initTutorialUI`,
+   `initTutorialVideo`, `initInput`) and setup renderers.
 7. Reads short invite codes from the URL fragment (`#code=...`) and legacy
    `?room=&secret=` links, then pre-fills the join panel.
 
@@ -748,7 +754,8 @@ per-play frequency jitter. Both the reverb impulse and the crackle buffer are ca
 context so repeated sounds stay cheap; the dry/wet send is routed through the engine's
 master gain. Reload and purchase foley is filtered to the local player's own boss; AI and
 remote-human reloads/purchases are silent. Combat, molotov and death sounds remain
-camera-distance attenuated for every unit.
+camera-distance attenuated for every unit. `suspendMusic()` pauses the soundtrack while
+the tutorial video is open and resumes the current track when it closes if music was on.
 
 ## UI
 
@@ -771,6 +778,10 @@ labels, metadata or empty states.
   active Safehouse, Armory or Precinct; sprint is boss-only, hold-to-run, and guest input
   includes the held state and held-fire flag.
 - `ui/hudCadence.js`: 4 Hz HUD refresh from the main loop.
+- `ui/tutorialVideo.js`: Field Manual **Watch tutorial** and HUD play dialog. Opens a
+  chaptered English MP4 from `docs/assets/video/` on demand, seeks by chapter, pauses
+  music, and pauses solo simulation until closed; active multiplayer keeps running with a
+  warning. The setup dialog can launch interactive training or solo play from the video.
 - `ui/factionArt.js` resolves Boss portraits from `docs/assets/portraits/` using the shared
   `core/assetUrl.js` helper. The HUD uses its own portraits and inline SVG fallback.
   Orgs ship portrait art through the

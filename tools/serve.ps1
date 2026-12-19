@@ -42,6 +42,7 @@ public class TinyHttpServer
             { ".mp3",  "audio/mpeg" },
             { ".ogg",  "audio/ogg" },
             { ".wav",  "audio/wav" },
+            { ".mp4",  "video/mp4" },
             { ".m4a",  "audio/mp4" },
             { ".flac", "audio/flac" },
             { ".md",   "text/plain; charset=utf-8" }
@@ -71,9 +72,18 @@ public class TinyHttpServer
                 if (requestLine == null) return;
 
                 string line;
-                while (!string.IsNullOrEmpty(line = reader.ReadLine())) { }
+                string rangeHeader = null;
+                while (!string.IsNullOrEmpty(line = reader.ReadLine()))
+                {
+                    if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rangeHeader = line.Substring(6).Trim();
+                    }
+                }
 
                 var parts = requestLine.Split(' ');
+                var method = parts.Length > 0 ? parts[0] : "GET";
+                var isHead = string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase);
                 var target = parts.Length > 1 ? parts[1] : "/";
                 var pathOnly = target.Split('?')[0];
                 var rel = Uri.UnescapeDataString(pathOnly).TrimStart('/');
@@ -85,16 +95,41 @@ public class TinyHttpServer
 
                 string status;
                 string type;
+                string extraHeaders = "";
                 byte[] body;
 
                 if (full.Length > 0 &&
                     full.StartsWith(root, StringComparison.OrdinalIgnoreCase) &&
                     File.Exists(full))
                 {
-                    status = "200 OK";
                     var ext = Path.GetExtension(full);
                     type = mime.ContainsKey(ext) ? mime[ext] : "application/octet-stream";
-                    body = File.ReadAllBytes(full);
+                    var total = new FileInfo(full).Length;
+                    long start = 0;
+                    long end = total - 1;
+                    bool unsatisfiable = false;
+                    bool hasRange = total > 0 && TryParseRange(rangeHeader, total, out start, out end, out unsatisfiable);
+                    if (rangeHeader != null && total == 0) unsatisfiable = true;
+                    if (unsatisfiable)
+                    {
+                        status = "416 Range Not Satisfiable";
+                        body = new byte[0];
+                        extraHeaders = "Accept-Ranges: bytes\r\n" +
+                                       "Content-Range: bytes */" + total + "\r\n";
+                    }
+                    else if (hasRange)
+                    {
+                        status = "206 Partial Content";
+                        body = ReadFileRange(full, start, end - start + 1);
+                        extraHeaders = "Accept-Ranges: bytes\r\n" +
+                                       "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n";
+                    }
+                    else
+                    {
+                        status = "200 OK";
+                        body = File.ReadAllBytes(full);
+                        extraHeaders = "Accept-Ranges: bytes\r\n";
+                    }
                 }
                 else
                 {
@@ -106,11 +141,15 @@ public class TinyHttpServer
                 var header = "HTTP/1.1 " + status + "\r\n" +
                              "Content-Type: " + type + "\r\n" +
                              "Content-Length: " + body.Length + "\r\n" +
+                             extraHeaders +
                              "Cache-Control: no-store\r\n" +
                              "Connection: close\r\n\r\n";
                 var headerBytes = Encoding.ASCII.GetBytes(header);
                 stream.Write(headerBytes, 0, headerBytes.Length);
-                stream.Write(body, 0, body.Length);
+                if (!isHead && body.Length > 0)
+                {
+                    stream.Write(body, 0, body.Length);
+                }
                 stream.Flush();
             }
         }
@@ -118,6 +157,76 @@ public class TinyHttpServer
         {
             // A dropped connection must never kill the listener.
         }
+    }
+
+    static bool TryParseRange(string header, long length, out long start, out long end, out bool unsatisfiable)
+    {
+        start = 0;
+        end = length - 1;
+        unsatisfiable = false;
+        if (string.IsNullOrEmpty(header)) return false;
+        string value = header.Trim();
+        if (!value.StartsWith("bytes=", StringComparison.OrdinalIgnoreCase)) return false;
+        string spec = value.Substring(6).Trim();
+        int comma = spec.IndexOf(',');
+        if (comma >= 0) spec = spec.Substring(0, comma).Trim();
+        int dash = spec.IndexOf('-');
+        if (dash < 0) return false;
+        string first = spec.Substring(0, dash).Trim();
+        string last = spec.Substring(dash + 1).Trim();
+        long a, b;
+        if (first.Length == 0)
+        {
+            if (last.Length == 0 || !long.TryParse(last, out b) || b <= 0)
+            {
+                unsatisfiable = true;
+                return true;
+            }
+            if (b > length) b = length;
+            start = Math.Max(0, length - b);
+            end = length - 1;
+            return true;
+        }
+        if (!long.TryParse(first, out a)) return false;
+        if (a < 0 || a >= length)
+        {
+            unsatisfiable = true;
+            return true;
+        }
+        if (last.Length == 0) b = length - 1;
+        else if (!long.TryParse(last, out b)) return false;
+        if (b < a)
+        {
+            unsatisfiable = true;
+            return true;
+        }
+        if (b >= length) b = length - 1;
+        start = a;
+        end = b;
+        return true;
+    }
+
+    static byte[] ReadFileRange(string path, long start, long count)
+    {
+        byte[] buffer = new byte[count];
+        using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            file.Seek(start, SeekOrigin.Begin);
+            int read = 0;
+            while (read < count)
+            {
+                int next = file.Read(buffer, read, (int)Math.Min(count - read, int.MaxValue));
+                if (next <= 0) break;
+                read += next;
+            }
+            if (read != count)
+            {
+                byte[] shortened = new byte[read];
+                Buffer.BlockCopy(buffer, 0, shortened, 0, read);
+                return shortened;
+            }
+        }
+        return buffer;
     }
 }
 "@ -Language CSharp

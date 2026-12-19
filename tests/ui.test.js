@@ -179,11 +179,17 @@ test('ui: setup screen has a visible CTA, unified manual and live impact summary
   assert(doc.getElementById('btn-manual-play').textContent.includes('I know how to play'));
   assert(doc.getElementById('btn-manual-play').textContent.includes("Let's go!"));
   assert(doc.getElementById('btn-manual-tutorial').textContent.includes("I'm new"));
-  assert(doc.getElementById('btn-manual-tutorial').textContent.includes('Teach me how to play'));
-  assertEqual(doc.querySelectorAll('.manual-entry-card').length, 2);
+  assert(doc.getElementById('btn-manual-tutorial').textContent.includes('Practice step by step'));
+  assertEqual(doc.querySelectorAll('.manual-entry-card').length, 3);
+  assert(doc.getElementById('btn-hud-video'));
+  const player = doc.querySelector('#tutorial-video video');
+  assert(player.controls && !player.hasAttribute('src'), 'video should load on demand');
+  assertEqual(Array.from(doc.querySelectorAll('#video-chapter option'), o => o.value).join(','),
+    '0,25,45,65,80,90,105,130,145');
   const actions = doc.querySelector('.manual-entry-actions');
-  assertEqual(actions.children[0].id, 'btn-manual-tutorial', 'tutorial should come first');
-  assertEqual(actions.children[1].id, 'btn-manual-play');
+  assertEqual(actions.children[0].id, 'btn-manual-video');
+  assertEqual(actions.children[1].id, 'btn-manual-tutorial');
+  assertEqual(actions.children[2].id, 'btn-manual-play');
   assert(doc.getElementById('tutorial-overlay'), 'tutorial overlay missing');
   assert(doc.getElementById('tutorial-welcome'), 'tutorial welcome screen missing');
   assert(doc.getElementById('btn-tutorial-begin'), 'tutorial welcome needs a start button');

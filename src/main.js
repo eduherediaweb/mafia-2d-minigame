@@ -40,7 +40,8 @@ import {
   setWorldSeedDisplay,
   setSetupTab,
 } from './ui/menus.js';
-import { initInput } from './ui/input.js';
+import { initTutorialVideo, videoPausesMatch } from './ui/tutorialVideo.js';
+import { initInput, releaseAllKeys } from './ui/input.js';
 import { initSupport } from './ui/support.js';
 import { initTutorialUI } from './ui/tutorial.js';
 import { updateTutorial } from './sim/tutorial.js';
@@ -67,7 +68,7 @@ state.net = mpNet;
 // simulate; rAF still drives rendering when visible.
 const hiddenSim = createHiddenSim({
   update,
-  isGameStarted: () => state.gameStarted,
+  isGameStarted: () => state.gameStarted && !videoPausesMatch(),
   isGuest: () => Boolean(state.net && state.net.isGuest()),
 });
 
@@ -390,7 +391,7 @@ function gameLoop(now) {
   const frameDt = Math.min(MAX_FRAME_DELTA, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
 
-  if (!state.gameStarted) {
+  if (!state.gameStarted || videoPausesMatch()) {
     simAccumulator = 0;
     requestAnimationFrame(gameLoop);
     return;
@@ -440,6 +441,7 @@ preloadArt();
 applyVersionLabels();
 initMenus();
 initTutorialUI();
+initTutorialVideo(releaseAllKeys);
 initInput();
 initSupport();
 renderFactionSlotsUI();
