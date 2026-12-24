@@ -84,6 +84,9 @@ the executable plan; do not duplicate the architecture description here.
   7 Soldiers per tick. Full-map ceilings are 31/121/261/436/661 at 5/10/15/20/25.
   Equipment shops are limited to owned active Safehouses, Armories and Precincts; AI bosses
   that need gear path to the nearest of those.
+- **`0.25.0` — DONE:** last breath and noir jazz faction elimination cues in Realistic mode.
+- **`0.24.0` — DONE:** weather-synced rain ambience.
+- **`0.23.0` — DONE:** offline combat sample pack and saved Realistic/Original selector.
 - **`0.22.0` — DONE:** offline chaptered English video tutorial in the Field Manual and
   HUD. Opening it loads the 1080p MP4 on demand, pauses music and solo simulation, and
   keeps active multiplayer running with a warning; chapters seek through HTTP Range on

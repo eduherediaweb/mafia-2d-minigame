@@ -570,6 +570,12 @@
         <!-- Modal Header -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
           <span id="modal-version-label" class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-amber-400/90"></span>
+          <label class="text-xs text-zinc-300">Combat SFX
+            <select id="combat-audio" class="hud-util-btn">
+              <option value="realistic">Realistic</option>
+              <option value="original">Original</option>
+            </select>
+          </label>
           <span class="text-[10px] font-mono text-zinc-400">4 SYNDICATES · 1 CITY</span>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 mb-2">
@@ -1097,6 +1103,7 @@
                 <span class="manual-section-hint">SHORTCUTS · WEAPONS · TIMING</span>
               </div>
 
+              <p>Choose Realistic or Original combat sounds at the top of setup. Realistic adds a last breath for non-fire deaths and a jazz cue when a faction falls. Rain follows the weather in either style. The HUD SFX button also mutes rain.</p>
               <div class="manual-table-wrap mb-2">
                 <table class="manual-table manual-table-compact manual-controls">
                   <thead>
@@ -1618,6 +1625,21 @@
               </div>
               <ol class="manual-changelog-list">
                 <li>
+                  <span class="manual-changelog-date">2026-12-24</span>
+                  <span class="manual-changelog-version">0.25</span>
+                  <span>In Realistic mode, hear a last breath when a fighter falls and a short jazz phrase when a faction is eliminated.</span>
+                </li>
+                <li>
+                  <span class="manual-changelog-date">2026-12-24</span>
+                  <span class="manual-changelog-version">0.24</span>
+                  <span>Hear rain on the streets as the weather changes in either sound mode.</span>
+                </li>
+                <li>
+                  <span class="manual-changelog-date">2026-12-24</span>
+                  <span class="manual-changelog-version">0.23</span>
+                  <span>Switch between realistic and original sounds for gunfire, ricochets, knife swings and Molotovs.</span>
+                </li>
+                <li>
                   <span class="manual-changelog-date">2026-12-17</span>
                   <span class="manual-changelog-version">0.22</span>
                   <span>Watch a chaptered video on combat, turf and crew orders from the Field Manual or the play icon in the HUD.</span>
@@ -1651,21 +1673,6 @@
                   <span class="manual-changelog-date">2026-12-12</span>
                   <span class="manual-changelog-version">0.19</span>
                   <span>Generated Boss portraits in the HUD, multiplayer seats and end screens, with a silhouette fallback for syndicates without art.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-12-12</span>
-                  <span class="manual-changelog-version">0.18</span>
-                  <span>Offline build: the game ships its own styling and networking code, so single-player and same-PC multi-tab play need no internet.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-12-09</span>
-                  <span class="manual-changelog-version">0.17</span>
-                  <span>Molotov plus audio realism: thrown fire, stereo gun reports, urban reverb, screams and blood FX.</span>
-                </li>
-                <li>
-                  <span class="manual-changelog-date">2026-12-08</span>
-                  <span class="manual-changelog-version">0.16</span>
-                  <span>Learn-by-playing tutorial covering movement, combat, shop, radar, turf, Safehouses, recruitment, orders and a final kill.</span>
                 </li>
               </ol>
             </div>

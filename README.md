@@ -9,7 +9,7 @@ multiplayer** match where each human controls a rival family.
 bundler, no server. The GitHub Pages artifact in `docs/` is produced by minifying each
 source module with esbuild (no bundling).
 
-**Current version:** `0.22.0` — playable, in active development.
+**Current version:** `0.25.0` — playable, in active development.
 
 The painted 2.5D city has brick storefronts, vintage cars and a waterfront lit by
 streetlamps. Each syndicate has its own characters, with coats in your chosen team
@@ -69,6 +69,10 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 ```
 
 Open `http://localhost:8123/`. ES modules do not load from `file://`, so a server is required.
+
+### Combat sound
+
+Choose **Combat SFX** at the top of setup. **Realistic** (default) uses local samples for guns, ricochets, knives, Molotovs, non-fire deaths and faction eliminations. **Original** uses synthesized effects. The browser remembers the choice when storage is available. Rain fades in and out with the weather in either mode. The HUD SFX toggle controls rain and combat independently of music.
 
 ### Music
 

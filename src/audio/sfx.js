@@ -1,3 +1,5 @@
+import { playCombatSample } from './combatSamples.js';
+
 // Synthesized sound effects with stereo panning, procedural urban slapback
 // reverb, formant vocal synthesis and per-play micro-variation.
 
@@ -144,6 +146,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.08);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, hit ? 'hit' : 'miss')) return;
     const now = ctx.currentTime;
 
     const air = ctx.createBufferSource();
@@ -261,6 +264,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.06);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, 'throw')) return;
     const now = ctx.currentTime;
 
     const whoosh = ctx.createBufferSource();
@@ -305,6 +309,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.28);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, 'ignite')) return;
     const now = ctx.currentTime;
 
     for (let i = 0; i < 9; i++) {
@@ -396,6 +401,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.34);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, 'glock')) return;
     const now = ctx.currentTime;
 
     const shaper = createSaturation(ctx, 3.6);
@@ -473,6 +479,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.28);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, 'mp9')) return;
     const now = ctx.currentTime;
 
     const shaper = createSaturation(ctx, 4);
@@ -558,6 +565,7 @@ export const sfx = {
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.22);
     if (!dest) return;
+    if (playCombatSample(ctx, dest, 'ricochet')) return;
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -575,13 +583,16 @@ export const sfx = {
   },
 
   // Formant scream or groan + vocal strain + breath rasp + body collapse.
-  playDeath(isBoss = false, wx = null, wy = null, scream = Math.random() < 0.45) {
+  playDeath(isBoss = false, wx = null, wy = null, scream = null) {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const dest = createSpatialChain(ctx, wx, wy, 0.18);
     if (!dest) return;
     const now = ctx.currentTime;
 
+    // Fire deaths explicitly request the original scream.
+    if (scream !== true && playCombatSample(ctx, dest, 'death')) return;
+    if (scream === null) scream = Math.random() < 0.45;
     const dur = scream ? (isBoss ? 1.15 : 0.85) : (isBoss ? 0.85 : 0.58);
 
     // Vocal cord pitch: screams spike high, groans stay low and drop.
@@ -931,6 +942,7 @@ export const sfx = {
     const now = ctx.currentTime;
     const dest = getAudioDest();
 
+    if (playCombatSample(ctx, dest, 'eliminated')) return;
     [220, 185, 146.83].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

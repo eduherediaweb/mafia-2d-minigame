@@ -1,6 +1,8 @@
 // Audio layer tests: distance attenuation, sound/music toggle API, noise generation.
 // (Actual sound output can only be checked manually.)
 import { test, assert, assertEqual, assertClose } from './harness.js';
+import { prepareCombatSamples, playCombatSample, readCombatMode, setCombatMode } from '../src/audio/combatSamples.js';
+import { createRainPlayer } from '../src/audio/rain.js';
 import { state } from '../src/core/state.js';
 import { sfx, getSfxDistanceGain, SFX_FULL_VOLUME_RADIUS, SFX_MAX_HEAR_RADIUS } from '../src/audio/sfx.js';
 import {
@@ -212,5 +214,75 @@ test('audio: noise buffer generation follows the context sample rate', () => {
   const data = buffer.getChannelData(0);
   for (let i = 0; i < 50; i++) {
     assert(data[i] >= -1 && data[i] <= 1, `noise sample out of range: ${data[i]}`);
+  }
+});
+
+test('audio: offline combat pack decodes, alternates variants and layers Molotov fire', async () => {
+  const previous = readCombatMode();
+  const ctx = new OfflineAudioContext(2, 48000, 48000);
+  const started = [];
+  const create = ctx.createBufferSource.bind(ctx);
+  ctx.createBufferSource = () => {
+    const source = create();
+    const start = source.start.bind(source);
+    source.start = time => {
+      started.push({ buffer: source.buffer, time });
+      start(time);
+    };
+    return source;
+  };
+  const play = kind => playCombatSample(ctx, ctx.destination, kind);
+  try {
+    setCombatMode('realistic');
+    assertEqual(play('glock'), false, 'use synthesis during loading');
+    await prepareCombatSamples(ctx);
+    for (const kind of ['glock', 'mp9', 'ricochet']) {
+      assert(play(kind) && play(kind), kind);
+      assert(started.at(-1).buffer !== started.at(-2).buffer);
+    }
+    for (const kind of ['miss', 'hit', 'throw', 'ignite']) assert(play(kind), kind);
+    assertEqual(started.length, 11);
+    assertClose(started.at(-1).time - started.at(-2).time, 0.17);
+    assert(play('death'));
+    assert(play('eliminated'));
+    assertClose(started.at(-2).buffer.duration, 1.4);
+    assertClose(started.at(-1).buffer.duration, 3);
+    setCombatMode('original');
+    for (const kind of ['mp9', 'death', 'eliminated']) assertEqual(play(kind), false);
+    assertEqual(started.length, 13);
+  } finally {
+    setCombatMode(previous);
+  }
+});
+
+test('audio: rain loads once, ignores late decoding and follows SFX mute', async () => {
+  const update = createRainPlayer();
+  const enabled = isSoundEnabled();
+  const start = AudioBufferSourceNode.prototype.start;
+  const loops = [];
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.loop) loops.push(this.buffer);
+    start.apply(this, args);
+  };
+  try {
+    setSoundEnabled(true);
+    const loading = update(true);
+    update(false);
+    await loading;
+    assertEqual(loops.length, 0);
+    update(true);
+    update(true);
+    assertEqual(loops.length, 1);
+    assertEqual(loops[0].numberOfChannels, 2);
+    setSoundEnabled(false);
+    update(true);
+    setSoundEnabled(true);
+    update(true);
+    assertEqual(loops.length, 2);
+    assertEqual(loops[0], loops[1]);
+  } finally {
+    update(false);
+    AudioBufferSourceNode.prototype.start = start;
+    setSoundEnabled(enabled);
   }
 });

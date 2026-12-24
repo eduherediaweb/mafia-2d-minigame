@@ -106,7 +106,9 @@ src/
     presentation.js        guest frame step, local aim, camera/spectate, particles
   audio/
     engine.js              AudioContext/master gain, playlist music playback
-    sfx.js                 synthesized SFX: distance, stereo pan, reverb, formants, crackle
+    rain.js                weather-driven loop, lazy decoding and fades via SFX master
+    combatSamples.js       local combat WAV cache, variants and preference
+    sfx.js                 spatial routing and synthesized SFX: distance, stereo pan, reverb, formants, crackle
     combatSfx.js           event subscribers: combat facts -> SFX
   ui/
     hud.js                 primary status, crew management, leaderboard
@@ -746,7 +748,7 @@ player. Music files live directly in `docs/assets/music/`, the single published 
 location. `tools/sync-music.ps1` generates `playlist.json` there; the Pages build replaces
 only generated HTML/CSS/JS and preserves `docs/assets/`, so audio is not duplicated. Music
 starts **off**, plays at **50%** volume when enabled, advances in natural filename order on
-`ended`, and loops the playlist forever until turned off. `audio/sfx.js` synthesizes all
+`ended`, and loops the playlist forever until turned off. `audio/combatSamples.js` decodes local WAVs from `docs/assets/sfx/` once per context. Realistic mode alternates gun and ricochet variants and layers glass with fire. Non-fire deaths use a spatial last breath. Faction elimination uses a global jazz cue on the SFX master. The setup selector saves a browser-local preference. Both modes share spatial routing. In Original mode or while samples are unavailable, `audio/sfx.js` synthesizes
 SFX (slash, distinct Glock/MP9 reports, ricochet, armor, molotov throw/ignite, formant
 death groans, elimination, victory) with camera-relative stereo panning, a procedural
 concrete slapback reverb, sparse two-second crackle textures cached per AudioContext, and

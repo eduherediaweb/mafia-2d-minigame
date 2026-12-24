@@ -369,3 +369,10 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8123
 - From Field Manual, open Watch tutorial, jump to Street battle and toggle fullscreen. Close with Escape. Check training and Play now separately.
 - Confirm the chapter dropdown seeks without restarting (`video.seekable` covers the full 2:35 on the dev server with Range support).
 - With music enabled in solo, open the HUD play icon. Confirm music and simulation pause, gameplay keys stay inactive and closing resumes play. In multiplayer confirm the warning and continuous simulation.
+
+## Combat audio
+
+- [ ] In setup select Original, reload, check the selection and start solo. Compare knife hits, misses, gunfire and Molotovs against Realistic after a new game.
+- [ ] Check HUD SFX mute, unchanged music and stereo distance. Block a WAV in DevTools and verify the corresponding synthesized sound still plays.
+- [ ] In either mode, check rain fades with weather, stops on SFX mute, tutorial video and tab hide, and resumes only if still raining.
+- [ ] Realistic mode plays a last breath for ordinary deaths and a jazz cue for faction elimination. Fire deaths retain the scream. Check Original and SFX mute.
