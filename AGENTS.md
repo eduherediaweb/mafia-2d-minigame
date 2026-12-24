@@ -8,7 +8,7 @@ Rules for AI/human contributors. One source of truth per topic:
 - `ARCHITECTURE.md` — layers, modules, data flow, invariants.
 - `BALANCE.md` — tuning numbers and their executable-source map.
 - `TACTICS.md` — current AI operational stance, directives and rules of engagement.
-- `PLAN.md` — phase status and future ideas. **Current: `0.25.0` Last breath and noir jazz faction elimination cues in Realistic mode.**
+- `PLAN.md` — phase status and future ideas. **Current: `0.23.0` Selectable combat audio and weather-synced rain.**
 - `PERFORMANCE.md` — benchmark protocol, medians and before/after optimization log.
 - `EVENTS.md` — event-bus contract (implemented).
 - `tests/SMOKE.md` — manual smoke checklist.

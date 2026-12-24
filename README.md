@@ -9,7 +9,7 @@ multiplayer** match where each human controls a rival family.
 bundler, no server. The GitHub Pages artifact in `docs/` is produced by minifying each
 source module with esbuild (no bundling).
 
-**Current version:** `0.25.0` — playable, in active development.
+**Current version:** `0.23.0` — playable, in active development.
 
 The painted 2.5D city has brick storefronts, vintage cars and a waterfront lit by
 streetlamps. Each syndicate has its own characters, with coats in your chosen team
